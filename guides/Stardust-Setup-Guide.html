@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stardust · Setup Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  * { box-sizing: border-box; }
+  body { font: 10.5pt/1.5 "DM Sans", Segoe UI, sans-serif; color: #2B2A2E; background: #F4F2EE; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px; }
+  h1, h2, h3 { font-family: "Cormorant Garamond", serif; font-weight: 600; margin: 0; }
+  .script { font-family: "Pinyon Script", cursive; color: #7F5DBF; font-weight: 400; }
+  .cover { text-align: center; padding: 40px 20px 26px; border-radius: 22px; background: radial-gradient(40% 50% at 25% 35%, rgba(201,184,232,.7), transparent 70%), radial-gradient(40% 50% at 75% 60%, rgba(230,218,245,.9), transparent 70%), #FBFAF7; border: 1px solid rgba(43,42,46,.13); }
+  .cover .script { font-size: 54pt; line-height: 1; }
+  .cover h1 { font-size: 26pt; margin-top: 4px; }
+  .cover p { color: #6E6A73; margin-top: 8px; }
+  .part { margin-top: 26px; break-before: page; }
+  .part:first-of-type { break-before: auto; }
+  .part-head { display: flex; align-items: baseline; gap: 12px; border-bottom: 1px solid rgba(43,42,46,.2); padding-bottom: 6px; margin-bottom: 12px; }
+  .part-head .num { font-family: "Pinyon Script", cursive; font-size: 30pt; color: #7F5DBF; line-height: .8; }
+  .part-head h2 { font-size: 21pt; }
+  .part-head .time { margin-left: auto; font-size: 9pt; color: #6E6A73; white-space: nowrap; }
+  h3 { font-size: 14pt; margin: 16px 0 6px; }
+  .step { display: grid; grid-template-columns: 18px 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid rgba(43,42,46,.08); break-inside: avoid; }
+  .box { width: 14px; height: 14px; border: 1.3px solid #2B2A2E; border-radius: 3px; margin-top: 3px; background: #fff; }
+  .check { background: rgba(188,200,178,.4); border-radius: 10px; padding: 8px 12px; margin: 8px 0; break-inside: avoid; }
+  .check::before { content: "✓ Check: "; font-weight: 600; }
+  .note { background: rgba(201,184,232,.3); border-radius: 10px; padding: 8px 12px; margin: 8px 0; break-inside: avoid; }
+  .warn { background: rgba(224,184,182,.4); border-radius: 10px; padding: 8px 12px; margin: 8px 0; break-inside: avoid; }
+  code, .k { font-family: Consolas, monospace; font-size: 9.5pt; background: rgba(201,184,232,.35); padding: 1px 5px; border-radius: 4px; }
+  b.ui { font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 9.5pt; break-inside: avoid; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(43,42,46,.12); vertical-align: top; }
+  th { font-size: 8.5pt; text-transform: uppercase; letter-spacing: .06em; color: #6E6A73; }
+  pre { background: #FBFAF7; border: 1px solid rgba(43,42,46,.13); border-radius: 10px; padding: 10px 12px; font-size: 9pt; white-space: pre-wrap; }
+  .fill { display: inline-block; min-width: 230px; border-bottom: 1px solid #2B2A2E; height: 1.2em; vertical-align: bottom; }
+  .roadmap { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 16px; text-align: left; }
+  .roadmap div { background: #FBFAF7; border: 1px solid rgba(43,42,46,.13); border-radius: 12px; padding: 10px; font-size: 9pt; }
+  .roadmap b { font-family: "Cormorant Garamond", serif; font-size: 13pt; display: block; }
+  footer { text-align: center; color: #A19CA6; margin-top: 28px; letter-spacing: 8px; }
+</style>
+</head>
+<body><div class="wrap">
+
+<section class="cover">
+  <div class="script">Stardust</div>
+  <h1>Your step-by-step setup guide</h1>
+  <p>Tick each box as you go. Every part ends with a ✓ check, so you always know it worked.</p>
+  <div class="roadmap">
+    <div><b>1 · GitHub</b>Put the app online<br><span style="color:#6E6A73">≈ 15 min</span></div>
+    <div><b>2 · Supabase</b>Your private database<br><span style="color:#6E6A73">≈ 25 min</span></div>
+    <div><b>3 · Phone</b>Install the app<br><span style="color:#6E6A73">≈ 5 min</span></div>
+    <div><b>4 · Reminders</b>Nudges &amp; weekly email<br><span style="color:#6E6A73">≈ 30 min</span></div>
+    <div><b>5 · Updates</b>Adding new stages<br><span style="color:#6E6A73">≈ 5 min</span></div>
+  </div>
+</section>
+
+<h3>Write these down as you go (in your password manager or notes)</h3>
+<table>
+  <tr><td style="width:42%">My GitHub username</td><td><span class="fill"></span></td></tr>
+  <tr><td>My app’s address</td><td>https://<span class="fill" style="min-width:120px"></span>.github.io/stardust/</td></tr>
+  <tr><td>Supabase Project URL</td><td><span class="fill"></span></td></tr>
+  <tr><td>Supabase database password</td><td><i style="color:#6E6A73">save it in your password manager, not on paper</i></td></tr>
+  <tr><td>My app login email</td><td><span class="fill"></span></td></tr>
+</table>
+
+<h3>What each piece is</h3>
+<table>
+  <tr><th>Piece</th><th>What it does</th></tr>
+  <tr><td><b>GitHub repo</b></td><td>An online folder that holds the app’s files, with every change saved.</td></tr>
+  <tr><td><b>GitHub Pages</b></td><td>Publishes those files as your website, free.</td></tr>
+  <tr><td><b>Supabase</b></td><td>Your private cloud database plus login, so your phone and PC show the same data.</td></tr>
+  <tr><td><b>PWA</b></td><td>A website you install on your home screen. It opens full-screen and works offline.</td></tr>
+</table>
+
+<!-- ============ PART 1 ============ -->
+<section class="part">
+  <div class="part-head"><span class="num">1</span><h2>GitHub: put the app online</h2><span class="time">≈ 15 minutes · on your PC</span></div>
+
+  <div class="note"><b>Public or private?</b> On a free GitHub account, Pages only publishes <b>public</b> repos (private needs GitHub Pro, about US$4 a month). Public is safe here: the repo holds only app code. Your data lives in Supabase behind your own login.</div>
+
+  <h3>1a · Sign in</h3>
+  <div class="step"><span class="box"></span><div>Go to <b>github.com</b> and sign in to your personal account.</div></div>
+  <div class="step"><span class="box"></span><div>Note your <b>username</b> (profile picture, top right). Your app’s address will be <code>https://USERNAME.github.io/stardust/</code>.</div></div>
+  <div class="step"><span class="box"></span><div>Optional but wise: profile picture → <b class="ui">Settings</b> → <b class="ui">Password and authentication</b> → make sure two-factor authentication is on.</div></div>
+
+  <h3>1b · Create the repository</h3>
+  <div class="step"><span class="box"></span><div>Click <b class="ui">+</b> (top right) → <b class="ui">New repository</b>.</div></div>
+  <div class="step"><span class="box"></span><div>Repository name: <code>stardust</code> · choose <b>Public</b> · leave <b>Add a README file</b> unticked.</div></div>
+  <div class="step"><span class="box"></span><div>Click the green <b class="ui">Create repository</b> button.</div></div>
+  <div class="check">You see a page called <i>Quick setup</i> for your empty repo.</div>
+
+  <h3>1c · Upload the app files</h3>
+  <div class="step"><span class="box"></span><div>On the Quick setup page, click the link <b class="ui">uploading an existing file</b>. (Later it’s <b class="ui">Add file → Upload files</b>.)</div></div>
+  <div class="step"><span class="box"></span><div>In File Explorer, open your Stardust project folder and select <b>all</b> of these:<br>
+    files: <code>index.html</code> <code>manifest.webmanifest</code> <code>sw.js</code> <code>README.md</code><br>
+    folders: <code>css</code> <code>js</code> <code>icons</code> <code>guides</code> <code>supabase</code><br>
+    <i>Skip the <code>.claude</code> folder if you see it.</i></div></div>
+  <div class="step"><span class="box"></span><div>Drag them onto the GitHub page and wait until the list stops growing (about 50 files).</div></div>
+  <div class="step"><span class="box"></span><div>Under <b class="ui">Commit changes</b>, type <code>Stage 5</code>, then click the green <b class="ui">Commit changes</b> button.</div></div>
+  <div class="check">Your repo shows the folders <code>css</code>, <code>js</code> and the rest, plus <code>index.html</code> at the top level. Inside <code>js/pages</code> there are 17 files.</div>
+
+  <h3>1d · Switch on your website</h3>
+  <div class="step"><span class="box"></span><div>In the repo, click <b class="ui">⚙ Settings</b> (top tab bar, far right) → <b class="ui">Pages</b> (left menu).</div></div>
+  <div class="step"><span class="box"></span><div><b class="ui">Source:</b> Deploy from a branch · <b class="ui">Branch:</b> main · folder <b>/ (root)</b> → <b class="ui">Save</b>.</div></div>
+  <div class="step"><span class="box"></span><div>Wait 1–2 minutes and refresh. A box appears saying <i>“Your site is live at …”</i>. Click <b class="ui">Visit site</b>.</div></div>
+  <div class="check">Stardust opens with today’s date and an affirmation. Tick something and it sparkles. Bookmark this address.</div>
+
+  <table>
+    <tr><th>If you see…</th><th>Try this</th></tr>
+    <tr><td>404 page</td><td>Wait 2 more minutes. Make sure <code>index.html</code> is at the top level of the repo, not inside another folder.</td></tr>
+    <tr><td>Blank cream page</td><td>Some files are missing. Check <code>js/pages</code> has 17 files, then upload again.</td></tr>
+    <tr><td>Folders came through empty</td><td>Drag each folder in again on its own.</td></tr>
+  </table>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section class="part">
+  <div class="part-head"><span class="num">2</span><h2>Supabase: your private database</h2><span class="time">≈ 25 minutes · on your PC</span></div>
+  <div class="note">Supabase’s screens change now and then. If a button has moved, look for the same words nearby. Never copy anything labelled <b>secret</b> or <b>service_role</b> into the app.</div>
+
+  <h3>2a · Account and project</h3>
+  <div class="step"><span class="box"></span><div>Go to <b>supabase.com</b> → <b class="ui">Start your project</b> → <b class="ui">Continue with GitHub</b> → <b class="ui">Authorize</b>.</div></div>
+  <div class="step"><span class="box"></span><div>If asked for an organisation: name it <code>Personal</code>, type Personal, plan <b>Free</b>.</div></div>
+  <div class="step"><span class="box"></span><div><b class="ui">New project</b>: name <code>stardust</code> · <b class="ui">Generate a password</b> and save it in your password manager · Region: South Africa if listed, otherwise <b>West EU (London)</b> · Plan: <b>Free</b> → <b class="ui">Create new project</b>.</div></div>
+  <div class="check">After 1–2 minutes the project page shows as healthy, with no spinner.</div>
+
+  <h3>2b · Create the table</h3>
+  <div class="step"><span class="box"></span><div>Left sidebar → <b class="ui">SQL Editor</b> (the <code>&gt;_</code> icon) → <b class="ui">+ New query</b>.</div></div>
+  <div class="step"><span class="box"></span><div>On GitHub, open your repo → <code>supabase</code> → <code>schema.sql</code> → click <b class="ui">Copy raw file</b> (two-squares icon, top right of the file).</div></div>
+  <div class="step"><span class="box"></span><div>Paste it into the Supabase editor → <b class="ui">Run</b>. If Supabase warns about “destructive operations”, click <b class="ui">Run this query</b>.</div></div>
+  <div class="check">It says <b>Success. No rows returned</b>. In <b class="ui">Table Editor</b> there’s a table called <b>kv</b>, with no red “RLS disabled” warning.</div>
+
+  <h3>2c · Your login</h3>
+  <div class="step"><span class="box"></span><div><b class="ui">Authentication</b> → <b class="ui">Users</b> → <b class="ui">Add user</b> → <b class="ui">Create new user</b>.</div></div>
+  <div class="step"><span class="box"></span><div>Your email + a strong password (save it in your password manager) · tick <b>Auto Confirm User</b> → <b class="ui">Create user</b>.</div></div>
+  <div class="step"><span class="box"></span><div><b class="ui">Authentication</b> → <b class="ui">Sign In / Providers</b> → switch <b>Allow new users to sign up</b> <b>off</b> → <b class="ui">Save</b>. Now only you can ever log in.</div></div>
+  <div class="check">Your email is listed under Users.</div>
+
+  <h3>2d · Connect the app</h3>
+  <div class="step"><span class="box"></span><div>Click <b class="ui">Connect</b> (top of the dashboard) or <b class="ui">Project Settings ⚙</b>. Copy the <b>Project URL</b> (<code>https://xxxx.supabase.co</code>, under <b class="ui">Data API</b>).</div></div>
+  <div class="step"><span class="box"></span><div>Under <b class="ui">API Keys</b>, copy the <b>Publishable key</b> (<code>sb_publishable_…</code>). If you only see <i>Legacy</i> keys, copy <b>anon public</b>.</div></div>
+  <div class="step"><span class="box"></span><div>On GitHub: repo → <code>js</code> → <code>config.js</code> → ✏️ pencil icon. Paste between the quotes:</div></div>
+  <pre>export const SUPABASE_URL = 'https://xxxx.supabase.co';
+export const SUPABASE_KEY = 'sb_publishable_xxxxxxxx';</pre>
+  <div class="step"><span class="box"></span><div>Click <b class="ui">Commit changes…</b> → <b class="ui">Commit changes</b>. Wait a minute (the <b class="ui">Actions</b> tab shows a green tick when it’s live).</div></div>
+
+  <h3>2e · Sign in and test</h3>
+  <div class="step"><span class="box"></span><div>Open your site and press <b>Ctrl + F5</b> → on <b class="ui">Today</b>, tap <b class="ui">Settings</b> (in the little links under the title) → sign in with the user from 2c.</div></div>
+  <div class="step"><span class="box"></span><div>Tick a habit on Today. In Supabase, open <b class="ui">Table Editor → kv</b> → refresh.</div></div>
+  <div class="check">The dot at the top right of the app says <b>synced</b>, and you can see rows like <code>day:2026-12-06</code> in the kv table.</div>
+
+  <table>
+    <tr><th>If you see…</th><th>Try this</th></tr>
+    <tr><td>Invalid login credentials</td><td>The email or password doesn’t match 2c. You can reset it under Authentication → Users → ⋯.</td></tr>
+    <tr><td>Email not confirmed</td><td>Recreate the user with <b>Auto Confirm User</b> ticked.</td></tr>
+    <tr><td>“permission denied” or “kv does not exist”</td><td>Run <code>schema.sql</code> again (2b).</td></tr>
+    <tr><td>Still says “on device”</td><td>Check <code>config.js</code> saved on GitHub, then press Ctrl + F5.</td></tr>
+    <tr><td>Project paused</td><td>Free projects pause after about a week without use. Log in to Supabase and click <b>Restore project</b>. Nothing is lost.</td></tr>
+  </table>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section class="part">
+  <div class="part-head"><span class="num">3</span><h2>Install on your phone</h2><span class="time">≈ 5 minutes</span></div>
+  <div class="step"><span class="box"></span><div>Send yourself the app’s address (WhatsApp or email) and open it on your phone.</div></div>
+  <h3>Samsung / Android (Chrome)</h3>
+  <div class="step"><span class="box"></span><div>Open the address in <b>Chrome</b> → <b class="ui">⋮</b> menu → <b class="ui">Install app</b> (or <b class="ui">Add to Home screen</b> → <b class="ui">Install</b>).</div></div>
+  <div class="note">Using Samsung Internet? Tap the menu (≡) → <b class="ui">Add page to</b> → <b class="ui">Home screen</b>. Chrome gives the most app-like result, and it’s the best choice for reminders later.</div>
+  <h3>iPhone (Safari)</h3>
+  <div class="step"><span class="box"></span><div>Open it in <b>Safari</b> → <b class="ui">Share</b> (square with an up arrow) → <b class="ui">Add to Home Screen</b> → <b class="ui">Add</b>.</div></div>
+  <h3>Then, inside the installed app</h3>
+  <div class="step"><span class="box"></span><div>Open the ✦ Stardust icon → <b class="ui">Today</b> → <b class="ui">Settings</b> → sign in once.</div></div>
+  <div class="check">What you ticked on your PC is ticked on your phone too, and the dot says <b>synced</b>.</div>
+  <h3>PC app (optional)</h3>
+  <div class="step"><span class="box"></span><div>In Chrome or Edge, click the install icon at the right of the address bar → <b class="ui">Install</b>. Then pin it to your taskbar.</div></div>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section class="part">
+  <div class="part-head"><span class="num">4</span><h2>Reminders and the weekly email</h2><span class="time">≈ 30 minutes · PC, then phone</span></div>
+  <div class="note">A small program called <b>stardust-nudges</b> lives in your Supabase project and runs every 15 minutes. It sends your reminders, and once a week it sends your summary email through <b>Resend</b> (free). Everything you copy in this part is <b>private</b>: it only goes into Supabase, never GitHub, WhatsApp or email.</div>
+
+  <h3>4a · Make your keys (in the app)</h3>
+  <div class="step"><span class="box"></span><div>On your PC, open Stardust → <b class="ui">Today</b> → <b class="ui">Settings</b> → <b class="ui">Reminders &amp; weekly email</b>.</div></div>
+  <div class="step"><span class="box"></span><div>Under <b class="ui">One-time setup</b>, click <b class="ui">Make my keys</b>. Two boxes appear: <code>VAPID_KEYS_JSON</code> and <code>CRON_SECRET</code>. Keep this page open.</div></div>
+  <div class="warn">The VAPID box is shown <b>only once</b>. If you lose it, click <b class="ui">make new keys</b> and redo 4c and 4e.</div>
+
+  <h3>4b · Two small tables (Supabase)</h3>
+  <div class="step"><span class="box"></span><div><b class="ui">SQL Editor</b> → <b class="ui">+ New query</b> → paste all of <code>supabase/stage5.sql</code> → <b class="ui">Run</b>.</div></div>
+  <div class="check">It says <b>Success</b>. Table Editor shows <b>push_subs</b> and <b>push_log</b>.</div>
+
+  <h3>4c · The reminder program (Supabase)</h3>
+  <div class="step"><span class="box"></span><div><b class="ui">Edge Functions</b> → <b class="ui">Deploy a new function</b> → <b class="ui">Via Editor</b>. Name it exactly <code>stardust-nudges</code>.</div></div>
+  <div class="step"><span class="box"></span><div>Delete the sample code, paste all of <code>supabase/functions/stardust-nudges/index.ts</code> → <b class="ui">Deploy function</b>.</div></div>
+  <div class="step"><span class="box"></span><div>In the function’s <b class="ui">Details</b> / <b class="ui">Settings</b>, switch <b>Verify JWT</b> <b>off</b> → <b class="ui">Save</b>. (The timer doesn’t log in; your CRON_SECRET is its lock.)</div></div>
+  <div class="step"><span class="box"></span><div><b class="ui">Edge Functions → Secrets</b> → add <code>VAPID_KEYS_JSON</code> (the whole box, curly brackets too), <code>CRON_SECRET</code>, and optionally <code>APP_URL</code> (your site address).</div></div>
+  <div class="check">The function is listed, and Secrets shows both names.</div>
+
+  <h3>4d · Resend, for the email</h3>
+  <div class="step"><span class="box"></span><div>Go to <b>resend.com</b> → sign up <b>with the address the summary should go to</b> (the free test sender only sends to your own account address).</div></div>
+  <div class="step"><span class="box"></span><div><b class="ui">API Keys</b> → <b class="ui">Create API key</b> → name <code>Stardust</code> → copy the <code>re_…</code> key (shown once).</div></div>
+  <div class="step"><span class="box"></span><div>Supabase → <b class="ui">Edge Functions → Secrets</b> → add it as <code>RESEND_API_KEY</code>.</div></div>
+
+  <h3>4e · Start the 15-minute timer</h3>
+  <div class="step"><span class="box"></span><div>In the app’s <b class="ui">One-time setup</b>, find <b>Step 5 · The every-15-minutes timer</b> → <b class="ui">Copy</b>. (It shows once you’re signed in.)</div></div>
+  <div class="step"><span class="box"></span><div>Supabase → <b class="ui">SQL Editor</b> → <b class="ui">+ New query</b> → paste → <b class="ui">Run</b>.</div></div>
+  <div class="check">One row with a number comes back. After 15 minutes, the function’s <b class="ui">Logs</b> show runs with status <b>200</b>.</div>
+
+  <h3>4f · Turn it on, on your phone</h3>
+  <div class="step"><span class="box"></span><div>Open the <b>installed</b> app → <b class="ui">Today</b> → <b class="ui">Reminders</b> → <b class="ui">Turn on reminders here</b> → <b class="ui">Allow</b>.</div></div>
+  <div class="step"><span class="box"></span><div>Tap <b class="ui">Send a test from Supabase</b>.</div></div>
+  <div class="check">Your phone shows <b>“It works ✦”</b> within a few seconds.</div>
+  <div class="note"><b>Samsung:</b> phone Settings → Apps → Stardust (or Chrome) → Battery → <b>Unrestricted</b>, so reminders aren’t held back.</div>
+
+  <h3>4g · Choose your reminders and email</h3>
+  <div class="step"><span class="box"></span><div>Switch reminders on or off, set times, and tap day letters.</div></div>
+  <div class="step"><span class="box"></span><div>Under <b class="ui">My own reminders</b>, add your own: type it under <b class="ui">Remind me to…</b>, pick a time, and choose every day, weekdays, weekends, or once on a date.</div></div>
+  <div class="step"><span class="box"></span><div>Under <b class="ui">Weekly email</b>, type your Resend address, choose day and time, and tick what it covers → <b class="ui">Preview this week’s email</b>.</div></div>
+  <div class="check">On your email day, the summary arrives (check Spam the first time and mark it <b>Not spam</b>).</div>
+
+  <table>
+    <tr><th>If you see…</th><th>Try this</th></tr>
+    <tr><td>“Sign in to sync first”</td><td>Sign in under Settings. Reminders come from Supabase.</td></tr>
+    <tr><td>No Turn on button</td><td>Use the installed app, not a browser tab. iPhone needs iOS 16.4+.</td></tr>
+    <tr><td>Test works, timed ones don’t</td><td>Logs show <b>401</b>: CRON_SECRET doesn’t match. Copy it again, update the secret, rerun 4e. No runs at all: rerun 4e.</td></tr>
+    <tr><td>No email</td><td>Check <code>RESEND_API_KEY</code>, the address matches your Resend account, and the email switch is on. Resend’s <b>Emails</b> page shows errors.</td></tr>
+  </table>
+  <p style="font-size:9.5pt;color:#6E6A73">More detail: <code>guides/04-reminders-and-email.md</code>.</p>
+</section>
+
+<!-- ============ PART 5 ============ -->
+<section class="part">
+  <div class="part-head"><span class="num">5</span><h2>Adding a new stage later</h2><span class="time">≈ 5 minutes</span></div>
+  <div class="step"><span class="box"></span><div>In your repo: <b class="ui">Add file</b> → <b class="ui">Upload files</b>.</div></div>
+  <div class="step"><span class="box"></span><div>Drag in the same files and folders as in 1c. GitHub replaces the old versions.</div></div>
+  <div class="warn"><b>Important:</b> don’t overwrite your connected <code>js/config.js</code>. Either leave <code>config.js</code> out of the upload, or paste your two Supabase values into it again afterwards.</div>
+  <div class="step"><span class="box"></span><div>Commit with a note like <code>Stage 6</code>. Wait a minute.</div></div>
+  <div class="step"><span class="box"></span><div>On your phone, close the app fully and reopen it, twice if it still looks old.</div></div>
+  <div class="check">The new features appear. All your ticks and notes are still there, because they live in Supabase, not in the files.</div>
+
+  <h3>Safety habits</h3>
+  <div class="step"><span class="box"></span><div>Once a month: <b class="ui">Settings</b> → <b class="ui">Download backup</b>.</div></div>
+  <div class="step"><span class="box"></span><div>Never paste a <b>secret</b> or <b>service_role</b> key anywhere in the app or on GitHub.</div></div>
+</section>
+
+<footer>✦ ✦ ✦</footer>
+</div></body>
+</html>
