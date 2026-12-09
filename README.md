@@ -32,6 +32,18 @@ The app saves on each device first and syncs when it has signal, so it still wor
 | **4. Plan, money & heart** | Weekly planner (week goal, 04:45–21:30 time blocks, Mon–Sun + Extra), budget in Rand (income, planned vs actual, no-spend days, impulse log), bond payoff tracker in Yearly goals, manifestation planner with look-back, dopamine menu, wins jar, weekly review, Sunday reset, brain dump. Also: night reading replaces journaling, with reading minutes; custom length for hikes | ✅ Ready |
 | **5. Nudges** | Phone reminders (morning, habit check, reading, weekend list, Sunday reset and review, payday, period heads-up, water and spending, each with its own time and days), the weekly summary email with focus areas you choose, the bottom tabs grouped into sections, and a weekend to-do list on Today | ✅ **Ready to test** |
 
+## ✅ Update 3 test checklist (food costs, my recipes, planner, AI tool)
+
+- [ ] Food → Shopping shows **About R… this week** against your budget (R3 000 a month ≈ R692 a week). Each item says how many packs to buy (e.g. "1 × 1 kg bag") and what's left over.
+- [ ] Tap a price, change it to what your till slip says, and Save. The weekly total changes, and the price is kept for next time.
+- [ ] Under **Prices & budget**, switch between Checkers and Woolworths, and change your monthly food budget.
+- [ ] The **Use it up** card lists leftovers with ideas, and other recipes that use them.
+- [ ] **Budget week: make it cheaper** (Meal plan or Shopping tab) swaps in meals that share ingredients, and the toast shows before → after. **undo** brings back the old plan.
+- [ ] **Log this shop in my budget** adds the amount under Groceries in Money → Budget.
+- [ ] Food → Recipes → **Add my own recipe**. Paste an ingredient list (one per line), tap **Fill in the ingredients**, check the amounts, and save. It shows under **✦ Mine** and you can put it on the meal plan.
+- [ ] The Weekly planner is now in the **Today** section (Today → Planner). Money just has money things.
+- [ ] Today → **AI tool of the week** (tap its button if it's hidden). "I tried it" adds it to your AI log. "Show me another" skips it. Goals → Trackers → AI has the full list, and you can add your own tools.
+
 ## ✅ Stage 5 test checklist
 
 - [ ] The bottom tabs are now **Today, Goals, Food, Money, Heart**. Each opens its own menu, and pages inside a section have a **‹ back** link (phone only).

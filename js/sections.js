@@ -2,10 +2,11 @@
 // item: [link, name, icon, description]  ·  routes: which pages belong to the section  ·  side: links shown in the PC sidebar
 export const SECTIONS = [
   { id: 'today', label: 'Daily rhythm', tab: 'Today', icon: 'today', home: 'today', script: 'daily rhythm',
-    routes: ['today', 'habits', 'home', 'tarot', 'settings'],
-    side: [['today', 'Today', 'today'], ['habits', 'Habits', 'habits'], ['home', 'Cleaning', 'broom'], ['tarot', 'Tarot journal', 'world']],
+    routes: ['today', 'planner', 'habits', 'home', 'tarot', 'settings'],
+    side: [['today', 'Today', 'today'], ['planner', 'Weekly planner', 'timeline'], ['habits', 'Habits', 'habits'], ['home', 'Cleaning', 'broom'], ['tarot', 'Tarot journal', 'world']],
     items: [
       ['today', 'Today', 'today', 'check-in, cycle, routine, tarot, habits, weekend list'],
+      ['planner', 'Weekly planner', 'timeline', 'week goal, 04:45–21:30 time blocks'],
       ['habits', 'Habit tracker', 'habits', 'weekly grid, habit stacking'],
       ['home', 'Cleaning checklist', 'broom', 'daily, weekly, monthly, yearly'],
       ['tarot', 'Tarot journal', 'world', 'daily pulls, question spreads, 78 cards'],
@@ -37,11 +38,10 @@ export const SECTIONS = [
       ['food/recipes', 'Recipes & themes', 'book', 'recipes for one, favourites'],
       ['food/shop', 'Shopping list', 'home', 'built from your meal plan'],
     ] },
-  { id: 'money', label: 'Plan & money', tab: 'Money', icon: 'piggy', home: 'hub/money', script: 'plan & money',
-    routes: ['planner', 'budget'],
-    side: [['planner', 'Planner', 'timeline'], ['budget', 'Budget', 'piggy'], ['budget/jar', 'Adventure Jar', 'whaleshark']],
+  { id: 'money', label: 'Money', tab: 'Money', icon: 'piggy', home: 'hub/money', script: 'abundance',
+    routes: ['budget'],
+    side: [['budget', 'Budget', 'piggy'], ['budget/jar', 'Adventure Jar', 'whaleshark']],
     items: [
-      ['planner', 'Weekly planner', 'timeline', 'week goal, 04:45–21:30 time blocks'],
       ['budget', 'Budget', 'piggy', '50/30/20, planned vs actual in rand'],
       ['budget/payslip', 'Payslip & benefits', 'book', 'commission, pension, medical aid'],
       ['budget/jar', 'Adventure Jar', 'whaleshark', 'a yearly savings goal, full of stars'],

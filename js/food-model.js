@@ -2,6 +2,7 @@
 import * as store from './store.js';
 import * as D from './dates.js';
 import { FOOD30, DEFAULT_RECIPES, DEFAULT_THEMES, DEFAULT_WEEK_THEMES, SHOP_CATS } from './food-data.js';
+import { packFor, toPackUnits, tipFor, weeklyTarget } from './packs.js';
 
 export const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri'];
 const norm = s => String(s || '').trim().toLowerCase();
@@ -191,14 +192,15 @@ export const dayCode = d => DAYS[D.dow(d)] || null; // null on weekends
 // ---------- shopping ----------
 const fmtQty = (q, u) => { const n = Math.round(q * 100) / 100; const s = n === 0.5 ? '½' : n === 0.25 ? '¼' : n === 0.75 ? '¾' : String(n); return u ? `${s} ${u}` : s; };
 /** Aggregated list for a rotation week, grouped like the Smart Shopper page */
-export function shoppingList(rw) {
-  const plan = getPlan(rw);
+export function shoppingList(rw, plan = getPlan(rw)) {
+  const index = new Map(getRecipes().map(r => [r.id, r]));
+  const byId = id => index.get(id);
   const ws = wsForRotation(rw);
   const items = new Map();
   DAYS.forEach(day => ['breakfast', 'lunch', 'dinner'].forEach(slot => {
     const v = plan[day]?.[slot];
     if (!v || v.leftovers || !v.recipe) return;
-    const r = recipe(v.recipe); if (!r) return;
+    const r = byId(v.recipe); if (!r) return;
     ingredientsFor(r, ws).forEach(i => {
       const key = norm(i.name);
       const it = items.get(key) || { name: i.name, cat: i.cat || 'pantry', qty: {}, uses: new Set(), swappedFrom: i.swappedFrom };
@@ -216,6 +218,108 @@ export function shoppingList(rw) {
   Object.values(groups).forEach(g => g.sort((a, b) => a.name.localeCompare(b.name)));
   return groups;
 }
+/**
+ * The shopping list in real packs, with cost and leftovers.
+ * Each item gets: pack, need (in pack units), packs to buy, cost, left (in pack units), staple.
+ */
+export function shopPlan(rw, plan = getPlan(rw), quick = false) {
+  const groups = shoppingList(rw, plan);
+  const planned = new Set(DAYS.flatMap(day => ['breakfast', 'lunch', 'dinner'].map(s => plan[day]?.[s]?.recipe).filter(Boolean)));
+  let fresh = 0, stapleUsed = 0, noPrice = 0, till = 0;
+  const leftovers = [];
+  for (const list of Object.values(groups)) for (const it of list) {
+    const p = packFor(it.name);
+    it.pack = p;
+    if (!p) { if (!it.extraId) noPrice++; continue; }
+    let need = 0, approx = false;
+    for (const [u, q] of Object.entries(it.qty)) { const v = toPackUnits(q, u, p); if (v == null) { approx = true; need += p.size * 0.25; } else need += v; }
+    it.need = need; it.approx = approx;
+    if (p.staple) {
+      it.staple = true; it.packs = 0;
+      it.cost = p.price != null ? (need / p.size) * p.price : 0;
+      stapleUsed += it.cost;
+    } else {
+      it.packs = Math.max(1, Math.ceil(need / p.size - 0.02));
+      it.till = p.price != null ? it.packs * p.price : 0;
+      // eggs, onions, garlic, frozen bags last more than a week: only the share you use counts towards the average week
+      it.lasting = !!p.frozen || (p.keeps || 7) >= 14;
+      it.cost = it.lasting && p.price != null ? Math.min(it.till, (need / p.size) * p.price) : it.till;
+      it.left = it.packs * p.size - need;
+      fresh += it.cost; till += it.till;
+      const shortLived = !p.frozen && (p.keeps || 7) <= 21;
+      if (!quick && shortLived && it.left >=Math.max(0.2 * p.size, p.base === 'each' || p.base === 'slice' || p.base === 'clove' ? 1 : 0)) {
+        const others = getRecipes().filter(r => !planned.has(r.id) && r.ingredients.some(i => norm(i.name) === norm(it.name))).slice(0, 2);
+        leftovers.push({ name: it.name, left: it.left, pack: p, tip: tipFor(it.name, it.cat), also: others.map(r => r.name), freeze: p.freeze || p.tin });
+      }
+    }
+    if (p.price == null) noPrice++;
+  }
+  return { groups, fresh, till, stapleUsed, total: fresh + stapleUsed, noPrice, leftovers, target: weeklyTarget() };
+}
+/**
+ * Budget mode: build the cheapest week that still feels like real food.
+ * Meals that share ingredients win, because you're paying for whole packs. Favourites and the week's theme get a little head start,
+ * and no dinner is cooked more than twice, no breakfast more than three times.
+ */
+export function budgetPlan(rw) {
+  const ws = wsForRotation(rw);
+  const un = unavailable(ws);
+  const blocked = r => r.ingredients.some(i => un[norm(i.name)] && !un[norm(i.name)].sub);
+  const theme = weekTheme(rw);
+  const all = getRecipes().filter(r => !blocked(r));
+  const pools = { breakfast: all.filter(r => r.meal === 'breakfast'), lunch: all.filter(r => r.meal === 'lunch'), dinner: all.filter(r => r.meal === 'dinner') };
+  const MAX = { breakfast: 3, lunch: 1, dinner: 2 };
+  // what the other three weeks already cook, so the month doesn't repeat itself
+  const elsewhere = new Set([1, 2, 3, 4].filter(n => n !== rw).flatMap(n => { const p = getPlan(n); return DAYS.flatMap(d => ['breakfast', 'lunch', 'dinner'].map(s => p[d]?.[s]?.recipe)); }).filter(Boolean));
+  const bonus = r => (r.fav ? 15 : 0) + (r.rating || 0) * 3 + (r.theme === theme ? 20 : 0) - (r.meal === 'dinner' && elsewhere.has(r.id) ? 40 : 0);
+  const slots = [...DAYS.map(d => [d, 'dinner']), ...DAYS.map(d => [d, 'breakfast']), ['mon', 'lunch']];
+  const plan = Object.fromEntries(DAYS.map((d, i) => [d, { breakfast: null, lunch: i === 0 ? null : { leftovers: true }, dinner: null }]));
+  const cost = () => shopPlan(rw, plan, true).total;
+  const uses = id => slots.filter(([d, s]) => plan[d][s]?.recipe === id).length;
+  const bestFor = (d, s) => {
+    const keep = plan[d][s];
+    let best = null, bestScore = Infinity;
+    for (const r of pools[s]) {
+      plan[d][s] = null;
+      if (uses(r.id) >= MAX[s]) continue;
+      plan[d][s] = { recipe: r.id };
+      // the same dinner two nights running is dull: small nudge apart
+      const i = DAYS.indexOf(d), prev = i > 0 && plan[DAYS[i - 1]][s]?.recipe === r.id, next = i < 4 && plan[DAYS[i + 1]]?.[s]?.recipe === r.id;
+      const score = cost() - bonus(r) + (prev || next ? 25 : 0);
+      if (score < bestScore) { bestScore = score; best = r; }
+    }
+    plan[d][s] = keep;
+    return best;
+  };
+  for (const [d, s] of slots) { const r = bestFor(d, s); plan[d][s] = r ? { recipe: r.id } : null; }
+  // second look: swap any meal for a cheaper one now the rest of the week is known
+  for (let pass = 0; pass < 2; pass++) for (const [d, s] of slots) { const r = bestFor(d, s); if (r) plan[d][s] = { recipe: r.id }; }
+  return plan;
+}
+/** Save a budget week, keeping the old plan so it can be undone */
+export function applyBudgetPlan(rw) {
+  const before = shopPlan(rw, getPlan(rw), true).total;
+  store.set(`mealplan:w${rw}:undo`, getPlan(rw));
+  const plan = budgetPlan(rw);
+  savePlan(rw, plan);
+  return { before, after: shopPlan(rw, plan, true).total };
+}
+export const canUndoBudget = rw => !!store.get(`mealplan:w${rw}:undo`, null);
+export function undoBudgetPlan(rw) {
+  const prev = store.get(`mealplan:w${rw}:undo`, null);
+  if (prev) { savePlan(rw, prev); store.set(`mealplan:w${rw}:undo`, null); }
+}
+
+/** "≈3 left", "120 g left" */
+export function leftLabel(left, pack) {
+  const n = Math.round(left * 10) / 10;
+  if (pack.base === 'g' || pack.base === 'ml') return `${Math.round(left)} ${pack.base} left`;
+  if (pack.base === 'each') return n < 1 ? 'half left' : `≈${Math.floor(n)} left`;
+  if (pack.base === 'tin') return `${n === 0.5 ? '½' : n} tin left`;
+  if (pack.base === 'head' || pack.base === 'bunch') return `${n <= 0.5 ? 'half' : n < 1 ? 'most of it' : n} left`;
+  return `≈${Math.floor(n)} ${pack.base}${Math.floor(n) === 1 ? '' : 's'} left`;
+}
+
 export const shopChecked = (rw, ws) => store.get(`shop:checked:${ws}:w${rw}`, {});
 export function toggleShop(rw, ws, name) {
   store.update(`shop:checked:${ws}:w${rw}`, m => { m[name] = !m[name]; if (!m[name]) delete m[name]; }, {});

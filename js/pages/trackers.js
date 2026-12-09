@@ -4,6 +4,7 @@ import * as D from '../dates.js';
 import { icons, ring } from '../icons.js';
 import { esc, tick, sparkle, toast, delegate, head, uid, openSheet } from '../ui.js';
 import { AI_TAGS } from '../defaults.js';
+import { AI_TOOLS, toolOfWeek, toolStatus, markTried, skipTool, addMyTool } from '../ai-tools.js';
 import * as M from '../model.js';
 
 const TABS = [
@@ -269,7 +270,21 @@ function love(body) {
 function ai(body, h, rerender) {
   const list = store.get('ailog', []);
   const done = aiThisWeek();
-  body.innerHTML = `<section class="card wash">
+  const tool = toolOfWeek();
+  const mine = store.get('aitools:mine', []);
+  body.innerHTML = `${tool ? `<section class="card wash stardust">
+      <div class="card-head"><div><div class="tiny faint">AI tool of the week · marketing</div><h2>${esc(tool.name)}</h2></div>${toolStatus(tool.id) === 'tried' ? '<span class="pill sage">tried ✦</span>' : ''}</div>
+      <p class="small">${esc(tool.what)}</p>
+      <p class="small" style="margin-top:6px"><b>Try this (15 min):</b> ${esc(tool.task)}</p>
+      <div class="row wrap" style="margin-top:10px"><a class="btn small soft" href="${esc(tool.url)}" target="_blank" rel="noopener" style="text-decoration:none">Open it</a>
+        ${toolStatus(tool.id) === 'tried' ? '' : '<button class="btn small" data-act="ai-tried">I tried it</button><button class="link-btn" data-act="ai-skip">show me another</button>'}</div>
+    </section>` : ''}
+    <details class="card"><summary style="cursor:pointer"><b>All tools</b> <span class="small muted">· ${AI_TOOLS.length + mine.length} on the list · add your own</span></summary>
+      ${[...AI_TOOLS, ...mine].map(t => `<div class="item"><div class="grow"><b>${esc(t.name)}</b><small>${esc(t.what || '')}</small></div><span class="small muted">${toolStatus(t.id) === 'tried' ? 'tried ✦' : toolStatus(t.id) === 'skipped' ? 'skipped' : ''}</span></div>`).join('')}
+      <div class="editor-row" style="flex-wrap:wrap;margin-top:10px"><input type="text" id="tool-name" placeholder="Tool name" style="flex:1;min-width:120px"><input type="url" id="tool-url" placeholder="https://…" style="flex:1;min-width:120px"><button class="btn small" data-act="add-tool">${icons.plus}</button></div>
+      <p class="note">Tools change fast. Heard about a new one? Add it and it joins the weekly suggestions.</p>
+    </details>
+    <section class="card wash">
       <h2>What new thing did I learn with AI?</h2>
       <p class="small muted" style="margin-top:4px">${done ? 'This week’s entry is in ✦' : 'One entry a week. What did you try, and how could it help your OLAPLEX brand work?'}</p>
       <form class="form" id="ai-form" style="margin-top:12px">
@@ -286,6 +301,13 @@ function ai(body, h, rerender) {
     e.preventDefault(); const f = new FormData(e.target);
     store.update('ailog', l => [{ id: uid(), date: D.today(), learned: f.get('learned').trim(), use: f.get('use').trim(), tag }, ...l], []);
     rerender(); toast('Learning logged ✦ your brain is compounding');
+  };
+  h['ai-tried'] = () => { markTried(tool); rerender(); toast('Logged below ✦'); };
+  h['ai-skip'] = () => { skipTool(tool); rerender(); };
+  h['add-tool'] = () => {
+    const name = body.querySelector('#tool-name').value.trim(); if (!name) { toast('Type the tool’s name'); return; }
+    let url = body.querySelector('#tool-url').value.trim(); if (url && !/^https?:\/\//.test(url)) url = 'https://' + url;
+    addMyTool(name, url || `https://www.google.com/search?q=${encodeURIComponent(name + ' AI')}`, ''); rerender(); toast(`${name} added ✦`);
   };
   h['del-ai'] = el => { store.update('ailog', l => l.filter(x => x.id !== el.dataset.id), []); rerender(); };
 }

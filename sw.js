@@ -1,9 +1,9 @@
 // Service worker: lets the app open with no signal, and makes it installable.
 // Bump VERSION whenever you upload a new stage, so phones fetch the new files.
-const VERSION = 'stardust-v7';
+const VERSION = 'stardust-v10';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/store.js', 'js/config.js', 'js/dates.js', 'js/ui.js', 'js/icons.js', 'js/model.js', 'js/defaults.js', 'js/tarot.js', 'js/food-data.js', 'js/food-model.js', 'js/payslip.js', 'js/sections.js', 'js/reminders.js', 'js/email.js', 'js/pages/food.js',
+  'js/app.js', 'js/store.js', 'js/config.js', 'js/dates.js', 'js/ui.js', 'js/icons.js', 'js/model.js', 'js/defaults.js', 'js/tarot.js', 'js/food-data.js', 'js/food-model.js', 'js/packs.js', 'js/ai-tools.js','js/payslip.js', 'js/sections.js', 'js/reminders.js', 'js/email.js', 'js/pages/food.js',
   'js/pages/today.js', 'js/pages/habits.js', 'js/pages/cleaning.js', 'js/pages/more.js', 'js/pages/settings.js',
   'js/pages/goals.js', 'js/pages/challenge.js', 'js/pages/badhabits.js', 'js/pages/fitness.js', 'js/pages/trackers.js', 'js/pages/tarotjournal.js',
   'js/pages/planner.js', 'js/pages/budget.js', 'js/pages/manifest.js', 'js/pages/heart.js', 'js/pages/reminders.js',

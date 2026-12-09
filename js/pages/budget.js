@@ -35,6 +35,15 @@ export function getMonth(m) {
   });
 }
 const save = (m, fn) => store.update(key(m), fn, getMonth(m));
+/** Log a spend from elsewhere in the app (e.g. this week's grocery shop). Makes the category if it's missing. */
+export function addSpend(date, catName, group, amount, note) {
+  const m = date.slice(0, 7);
+  save(m, b => {
+    let cat = b.cats.find(c => c.name.toLowerCase() === catName.toLowerCase());
+    if (!cat) { cat = { id: uid(), name: catName, group, planned: 0 }; b.cats.push(cat); }
+    b.spends.push({ id: uid(), date, cat: cat.id, amount, note });
+  });
+}
 export function monthStats(m) {
   const b = getMonth(m);
   const pay = hasPayslip(b.payslip) ? payslipTotals(b.payslip) : null;

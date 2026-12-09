@@ -12,6 +12,7 @@ import { MEALS } from '../food-data.js';
 import { getWeek, weekGoal, SLOTS } from './planner.js';
 import { getManifest } from './manifest.js';
 import { resetList, resetDone } from './heart.js';
+import { toolOfWeek, toolStatus, markTried, skipTool } from '../ai-tools.js';
 
 // Meditation timer lives outside render so it keeps running when the page re-draws
 const timer = { running: false, end: 0, left: 0, total: 0, handle: null };
@@ -29,7 +30,7 @@ export default function render(root) {
   root.innerHTML = `<div class="page two-col">
     ${head(D.DOW_LONG[D.dow(d)], D.niceDate(d))}
     <nav class="span day-links" aria-label="Daily rhythm">
-      <a href="#/habits">${icons.habits}Habits</a><a href="#/home">${icons.broom}Cleaning</a><a href="#/tarot">${icons.world}Tarot journal</a><a href="#/settings/reminders">${icons.moon}Reminders</a><a href="#/settings">${icons.gear}Settings</a>
+      <a href="#/planner">${icons.timeline}Planner</a><a href="#/habits">${icons.habits}Habits</a><a href="#/home">${icons.broom}Cleaning</a><a href="#/tarot">${icons.world}Tarot journal</a><a href="#/settings/reminders">${icons.moon}Reminders</a><a href="#/settings">${icons.gear}Settings</a>
     </nav>
     ${boxes.bar}
     <section class="span stack">
@@ -53,9 +54,9 @@ export default function render(root) {
 export const BOXES = [
   ['checkin', 'Check-in'], ['routine', 'Morning routine'], ['habits', 'Habits'], ['planner', 'Planner'],
   ['weekend', 'Weekend to-do'], ['reset', 'Sunday reset'], ['evening', 'Evening'],
-  ['food', 'Food'], ['fitness', 'Fitness'], ['tarot', 'Tarot'], ['cleaning', 'Cleaning'], ['ai', 'AI learning'],
+  ['food', 'Food'], ['fitness', 'Fitness'], ['tarot', 'Tarot'], ['cleaning', 'Cleaning'], ['ai', 'AI tool of the week'],
 ];
-const DEFAULT_HIDDEN = ['food', 'fitness', 'tarot', 'cleaning', 'ai'];
+const DEFAULT_HIDDEN = ['food', 'fitness', 'tarot', 'cleaning'];
 let arranging = false;
 export function boxLayout() {
   const saved = store.get('today:layout', null) || {};
@@ -113,6 +114,8 @@ function boxHandlers(root) {
       saveLayout(L); render(root);
       root.querySelector(`[data-act="box-move"][data-id="${el.dataset.id}"][data-n="${el.dataset.n}"]`)?.focus();
     },
+    'ai-tried'() { const t = toolOfWeek(); if (!t) return; markTried(t); render(root); toast('Logged in your AI learning log ✦'); },
+    'ai-skip'() { const t = toolOfWeek(); if (!t) return; skipTool(t); render(root); },
     'box-default'() { store.set('today:layout', null); render(root); toast('Back to the original order'); },
   };
 }
@@ -395,11 +398,18 @@ function cleaningToday(d, mode) {
 }
 
 function aiNudge(d) {
-  if (aiThisWeek(d)) return '';
+  const t = toolOfWeek(d);
+  const status = t ? toolStatus(t.id) : '';
+  const logged = aiThisWeek(d);
   return `<section class="card wash">
-    <div class="card-head"><div class="card-title"><span class="ico">${icons.sparkle}</span><h2>Learned with AI?</h2></div></div>
-    <p class="small">What new thing did you learn with AI this week? One line is enough, especially anything useful for your OLAPLEX brand work.</p>
-    <a class="btn small soft" href="#/trackers/ai" style="margin-top:10px;text-decoration:none">Add this week’s entry</a>
+    <div class="card-head"><div class="card-title"><span class="ico">${icons.sparkle}</span><div><h2>AI tool of the week</h2><div class="small muted">marketing · 15 minutes</div></div></div>${status === 'tried' ? '<span class="pill sage">tried ✦</span>' : ''}</div>
+    ${t ? `<p style="margin-top:2px"><b>${esc(t.name)}</b>: ${esc(t.what)}</p>
+    <p class="small" style="margin-top:6px"><b>Try this:</b> ${esc(t.task)}</p>
+    <div class="row wrap" style="margin-top:10px">
+      <a class="btn small soft" href="${esc(t.url)}" target="_blank" rel="noopener" style="text-decoration:none">Open ${esc(t.name.split(' ')[0])}</a>
+      ${status === 'tried' ? '' : `<button class="btn small" data-act="ai-tried">I tried it</button><button class="link-btn" data-act="ai-skip">show me another</button>`}
+    </div>` : ''}
+    ${logged ? '' : `<p class="note" style="margin-top:10px">Learned something else with AI this week? <a href="#/trackers/ai">Add it to your log</a>.</p>`}
   </section>`;
 }
 

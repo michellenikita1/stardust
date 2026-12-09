@@ -5,6 +5,8 @@ import * as F from '../food-model.js';
 import { icons, ring } from '../icons.js';
 import { esc, tick, sparkle, toast, delegate, head, uid, openSheet } from '../ui.js';
 import { SHOP_CATS, MEALS, FOOD30 } from '../food-data.js';
+import { packFor, savePack, resetPack, foodBudget, weeklyTarget } from '../packs.js';
+import { rand, addSpend } from './budget.js';
 
 const TABS = [['30', '30 a week'], ['plan', 'Meal plan'], ['recipes', 'Recipes'], ['shop', 'Shopping']];
 let viewWeek = null;     // rotation week shown in plan/shop
@@ -113,6 +115,8 @@ function plan(body, h, rerender) {
       </div>
       <p class="small muted" style="margin-top:10px">Can’t find something at the shops? Tap <b>can’t get</b> next to it on the Shopping tab to leave it out, swap it, or change the meals that need it.</p>
       <p class="small muted" style="margin-top:6px">This plan uses <b>${covers.size}</b> different foods from your 30 list${covers.size >= 30 ? ' ✦' : ''}. Dinners make two portions: tonight, plus tomorrow’s lunch.</p>
+      ${(() => { const S = F.shopPlan(rw); return `<p class="small" style="margin-top:6px">Estimated shop for this week: <b>${rand(S.total)}</b> of your ${rand(S.target)} budget${S.total > S.target ? ` <span style="color:var(--violet)">(${rand(S.total - S.target)} over)</span>` : ' ✦'}${S.leftovers.length ? ` · ${S.leftovers.length} thing${S.leftovers.length > 1 ? 's' : ''} to use up` : ''}.</p>`; })()}
+      ${budgetButtons(rw)}
       <details class="more"><summary>Rotation out of step?</summary><div class="row wrap" style="margin-top:6px"><span class="small">This week is really:</span>${[1, 2, 3, 4].map(n => `<button class="chip" data-act="setcur" data-n="${n}" aria-pressed="${n === cur}">Week ${n}</button>`).join('')}</div></details>
     </section>
     ${unavailableCard(rw, F.wsForRotation(rw))}
@@ -137,7 +141,8 @@ function plan(body, h, rerender) {
     <p class="small muted center">Weekends are free ✦ tick your 30 as you go.</p>`;
 
   h.rw = el => { viewWeek = +el.dataset.n; rerender(); };
-  h.setcur = el => { F.setThisWeekAs(+el.dataset.n); viewWeek = +el.dataset.n; rerender(); toast(`This week is now Week ${el.dataset.n}`); };
+  wireBudget(h, rw, rerender);
+  h.setcur =el => { F.setThisWeekAs(+el.dataset.n); viewWeek = +el.dataset.n; rerender(); toast(`This week is now Week ${el.dataset.n}`); };
   h.fill = () => {
     const th = F.weekTheme(rw);
     if (!th) { toast('Pick a theme first'); return; }
@@ -191,16 +196,19 @@ function slotSheet(rw, day, slot, done) {
 function recipes(body, h, rerender) {
   const themes = F.getThemes();
   const all = F.ranked(F.getRecipes());
-  const list = themeFilter === 'all' ? all : themeFilter === 'fav' ? all.filter(r => r.fav) : all.filter(r => r.theme === themeFilter);
+  const list = themeFilter === 'all' ? all : themeFilter === 'fav' ? all.filter(r => r.fav) : themeFilter === 'mine' ? all.filter(r => r.mine) : all.filter(r => r.theme === themeFilter);
   const cooked = store.get('food:cooked', {});
-  body.innerHTML = `<section class="card wash">
-      <p class="small">Recipes for one. Dinners make two portions, so tomorrow’s lunch is sorted. Recipes in a theme share ingredients, so nothing fresh goes to waste. ♥ your favourites and rate them: the app puts them first when it fills a week.</p>
-      <div class="row wrap" style="margin-top:12px"><button class="btn small" data-act="new-recipe">${icons.plus} New recipe</button><button class="btn small ghost" data-act="new-theme">${icons.plus} New theme</button></div>
+  const mineCount = all.filter(r => r.mine).length;
+  body.innerHTML = `<section class="card wash stardust">
+      <div class="card-head"><h2 style="font-size:20px">My own recipes</h2>${mineCount ? `<span class="small muted">${mineCount} added</span>` : ''}</div>
+      <p class="small">Add the recipes you love or want to try. Paste the ingredient list straight from a website or WhatsApp. Your recipes can go on the meal plan, and their ingredients flow into the shopping list and the weekly cost.</p>
+      <div class="row wrap" style="margin-top:12px"><button class="btn small" data-act="new-recipe">${icons.plus} Add my own recipe</button><button class="btn small ghost" data-act="new-theme">${icons.plus} New theme</button></div>
     </section>
-    <div class="chips"><button class="chip" data-act="tf" data-id="all" aria-pressed="${themeFilter === 'all'}">All</button><button class="chip" data-act="tf" data-id="fav" aria-pressed="${themeFilter === 'fav'}">♥ Favourites</button>${themes.map(t => `<button class="chip" data-act="tf" data-id="${t.id}" aria-pressed="${themeFilter === t.id}">${esc(t.name)}</button>`).join('')}</div>
+    <p class="small muted">Recipes for one. Dinners make two portions, so tomorrow’s lunch is sorted. Recipes in a theme share ingredients, so nothing fresh goes to waste. ♥ your favourites: the app puts them first when it fills a week.</p>
+    <div class="chips"><button class="chip" data-act="tf" data-id="all" aria-pressed="${themeFilter === 'all'}">All</button><button class="chip" data-act="tf" data-id="mine" aria-pressed="${themeFilter === 'mine'}">✦ Mine</button><button class="chip" data-act="tf" data-id="fav" aria-pressed="${themeFilter === 'fav'}">♥ Favourites</button>${themes.map(t => `<button class="chip" data-act="tf" data-id="${t.id}" aria-pressed="${themeFilter === t.id}">${esc(t.name)}</button>`).join('')}</div>
     <section class="card">${list.map(r => `<div class="item">
         <button class="icon-btn" data-act="fav" data-id="${r.id}" aria-label="Favourite" style="color:${r.fav ? 'var(--neon)' : 'var(--ink-faint)'};font-size:20px">${r.fav ? '♥' : '♡'}</button>
-        <button class="grow" data-act="view" data-id="${r.id}" style="background:none;border:0;text-align:left;padding:0"><b>${esc(r.name)}</b><small>${esc(themes.find(t => t.id === r.theme)?.name || 'No theme')} · ${esc(r.meal)} · ${r.mins} min · ${r.ingredients.filter(i => F.match30(i.name)).length} of your 30${cooked[r.id] ? ` · cooked ${cooked[r.id]}×` : ''}</small>
+        <button class="grow" data-act="view" data-id="${r.id}" style="background:none;border:0;text-align:left;padding:0"><b>${esc(r.name)}${r.mine ? ' <span class="pill" style="font-size:11px;padding:1px 7px">mine</span>' : ''}</b><small>${esc(themes.find(t => t.id === r.theme)?.name || 'No theme')} · ${esc(r.meal)} · ${r.mins} min · ${r.ingredients.filter(i => F.match30(i.name)).length} of your 30${cooked[r.id] ? ` · cooked ${cooked[r.id]}×` : ''}</small>
         ${r.rating ? `<small style="color:var(--neon);letter-spacing:2px">${'✦'.repeat(r.rating)}</small>` : ''}</button>
       </div>`).join('') || '<p class="small muted">Nothing here yet.</p>'}</section>`;
   h.tf = el => { themeFilter = el.dataset.id; rerender(); };
@@ -238,7 +246,7 @@ function recipeSheet(r, done) {
 }
 
 function editRecipe(id, done) {
-  const r = id ? JSON.parse(JSON.stringify(F.recipe(id))) : { id: uid(), name: '', theme: themeFilter !== 'all' && themeFilter !== 'fav' ? themeFilter : 'everyday', meal: 'dinner', mins: 30, serves: 2, ingredients: [], method: '', fav: false, rating: 0 };
+  const r = id ? JSON.parse(JSON.stringify(F.recipe(id))) : { id: uid(), name: '', theme: !['all', 'fav', 'mine'].includes(themeFilter) ? themeFilter : 'everyday', meal: 'dinner', mins: 30, serves: 2, ingredients: [], method: '', fav: false, rating: 0, mine: true };
   const themes = F.getThemes();
   const all30 = Object.values(F.food30Groups()).flat();
   const ingRow = (i = { name: '', qty: '', unit: '', cat: 'fv' }) => `<div class="editor-row ing" style="flex-wrap:wrap">
@@ -258,6 +266,10 @@ function editRecipe(id, done) {
         <label class="f"><span>Minutes</span><input type="number" name="mins" min="0" value="${r.mins}"></label>
         <label class="f"><span>Portions</span><select name="serves"><option value="1" ${r.serves === 1 ? 'selected' : ''}>1</option><option value="2" ${r.serves === 2 ? 'selected' : ''}>2 (dinner + lunch)</option></select></label>
       </div>
+      <details class="more"${r.ingredients.length ? '' : ' open'}><summary>Paste an ingredient list</summary>
+        <textarea id="paste-ing" placeholder="One per line, e.g.&#10;500 g chicken breast&#10;2 tomatoes&#10;1 tbsp olive oil&#10;a handful of spinach" style="min-height:110px;margin-top:6px"></textarea>
+        <button type="button" class="btn small soft" data-parse style="margin-top:6px">Fill in the ingredients</button>
+      </details>
       <div><span class="field-label">Ingredients</span><div id="ings">${(r.ingredients.length ? r.ingredients : [undefined]).map(ingRow).join('')}</div>
         <button type="button" class="link-btn" data-add-ing>+ add ingredient</button>
         <p class="note">Pick names from the suggestions so they count towards your 30.</p></div>
@@ -268,6 +280,16 @@ function editRecipe(id, done) {
     const ings = sheet.querySelector('#ings');
     sheet.querySelector('[data-add-ing]').onclick = () => { ings.insertAdjacentHTML('beforeend', ingRow()); ings.lastElementChild.querySelector('input').focus(); };
     ings.onclick = e => { if (e.target.closest('[data-rm]')) e.target.closest('.ing').remove(); };
+    sheet.querySelector('[data-parse]').onclick = () => {
+      const parsed = parseIngredients(sheet.querySelector('#paste-ing').value);
+      if (!parsed.length) { toast('Paste one ingredient per line first'); return; }
+      // replace empty rows, keep ones already filled in
+      ings.querySelectorAll('.ing').forEach(row => { if (!row.querySelector('[data-i="name"]').value.trim()) row.remove(); });
+      ings.insertAdjacentHTML('beforeend', parsed.map(ingRow).join(''));
+      sheet.querySelector('#paste-ing').value = '';
+      sheet.querySelector('details.more').open = false;
+      toast(`${parsed.length} ingredient${parsed.length > 1 ? 's' : ''} filled in. Check the amounts ✦`);
+    };
     sheet.querySelector('form').onsubmit = e => {
       e.preventDefault(); const f = new FormData(e.target);
       const ingredients = [...ings.querySelectorAll('.ing')].map(row => {
@@ -281,6 +303,49 @@ function editRecipe(id, done) {
     };
     const del = sheet.querySelector('[data-del]');
     if (del) del.onclick = () => { if (!confirm('Delete this recipe?')) return; F.saveRecipes(F.getRecipes().filter(x => x.id !== r.id)); close(); done(); };
+  });
+}
+
+// ================= Pasted ingredient lists =================
+const FRAC = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
+const WORDNUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, half: 0.5 };
+const UNIT_RE = /^(kg|g|grams?|ml|l|litres?|liters?|tbsp|tablespoons?|tsp|teaspoons?|cups?|cloves?|tins?|cans?|slices?|bunch(?:es)?|heads?|pinch(?:es)?|handfuls?|fillets?|thumbs?)\b\.?\s*/i;
+/** Guess the shop aisle from your 30 list and the pack list */
+function guessCat(name) {
+  const m = F.match30(name);
+  const g = m && Object.entries(F.food30Groups()).find(([, l]) => l.includes(m))?.[0];
+  if (/salmon|prawn|calamari|fish|hake|tuna|mussel/i.test(name)) return 'sea';
+  if (g === 'Meat' || /chicken|beef|lamb|pork|mince|bacon|steak/i.test(name)) return /egg/i.test(name) ? 'dairy' : 'meat';
+  if (g === 'Dairy' || g === 'Probiotic' && !/sourdough/i.test(name) || /cheese|cream|butter|milk|yoghurt|egg/i.test(name)) return 'dairy';
+  if (/bread|wrap|tortilla|pita|roll|bagel|sourdough|oats/i.test(name)) return 'bread';
+  if (g === 'Fruits & vegetables' || g === 'Herbs & spices' && /parsley|coriander|basil|mint|garlic|ginger|chilli/i.test(name)) return 'fv';
+  return 'pantry';
+}
+export function parseIngredients(text) {
+  return String(text || '').split(/\n|;/).map(l => l.replace(/^[\s•*\-–·]+/, '').trim()).filter(Boolean).map(line => {
+    let s = line.replace(/\(.*?\)/g, '').trim(), qty = 0, unit = '';
+    const lead = s.match(/^(\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?|[½¼¾⅓⅔]|\d+\s*[½¼¾])\s*/);
+    if (lead) {
+      const t = lead[1].replace(',', '.');
+      qty = t.includes('/') ? (([a, b]) => +a / +b)(t.split('/').map(x => x.trim())) : /[½¼¾⅓⅔]/.test(t) ? (parseInt(t) || 0) + FRAC[t.slice(-1)] : +t;
+      s = s.slice(lead[0].length);
+    } else {
+      const w = s.match(/^(a|an|one|two|three|four|five|six|half)\s+/i);
+      if (w) { qty = WORDNUM[w[1].toLowerCase()]; s = s.slice(w[0].length); }
+    }
+    const u = s.match(UNIT_RE);
+    if (u) {
+      unit = u[1].toLowerCase(); s = s.slice(u[0].length);
+      if (unit === 'kg') { qty *= 1000; unit = 'g'; } else if (/^(l|litres?|liters?)$/.test(unit)) { qty *= 1000; unit = 'ml'; }
+      else if (/^grams?$/.test(unit)) unit = 'g'; else if (/^tablespoons?$/.test(unit)) unit = 'tbsp'; else if (/^teaspoons?$/.test(unit)) unit = 'tsp'; else if (/^cans?$/.test(unit)) unit = 'tin';
+    }
+    s = s.replace(/^of\s+/i, '').replace(/,.*$/, '').trim();
+    // "chicken breast" → Chicken, "tomatoes" → Tomato, when it's on your lists
+    const words = s.split(/\s+/);
+    const single = w => w.replace(/oes$/i, 'o').replace(/ies$/i, 'y').replace(/s$/i, '');
+    let name = F.match30(s) || F.match30(single(s)) || words.map(w => F.match30(w) || F.match30(single(w))).find(Boolean) || (packFor(single(s)) ? single(s) : '') || s;
+    name = name.charAt(0).toUpperCase() + name.slice(1);
+    return { name, qty: Math.round(qty * 100) / 100, unit, cat: unit === 'tin' ? 'pantry' : guessCat(name) };
   });
 }
 
@@ -325,6 +390,54 @@ function cantGetSheet(rw, ws, name, done) {
   });
 }
 
+// ================= Budget mode =================
+const budgetButtons = rw => `<div class="row wrap" style="margin-top:8px">
+    <button class="btn small soft" data-act="budget-week">${icons.piggy} Budget week: make it cheaper</button>
+    ${F.canUndoBudget(rw) ? '<button class="link-btn" data-act="budget-undo">undo, bring back my old plan</button>' : ''}
+  </div>`;
+function wireBudget(h, rw, rerender) {
+  h['budget-week'] = el => {
+    el.disabled = true; el.textContent = 'Working it out…';
+    // let the button repaint before the sums run
+    setTimeout(() => {
+      const { before, after } = F.applyBudgetPlan(rw);
+      rerender();
+      const target = weeklyTarget();
+      toast(after < before - 1
+        ? `Week ${rw}: ${rand(before)} → ${rand(after)} ✦ ${after <= target ? 'within budget' : `still ${rand(after - target)} over`}`
+        : 'This week is already about as cheap as your recipes go');
+    }, 30);
+  };
+  h['budget-undo'] = () => { F.undoBudgetPlan(rw); rerender(); toast('Old plan is back'); };
+}
+
+// ================= Pack size & price =================
+const BASES = [['each', 'items'], ['g', 'grams'], ['ml', 'ml'], ['slice', 'slices'], ['clove', 'cloves'], ['tin', 'tins'], ['head', 'heads'], ['bunch', 'bunches'], ['fillet', 'fillets'], ['thumb', 'thumb-sized pieces']];
+function priceSheet(name, done) {
+  const p = packFor(name) || { label: '', base: 'each', size: 1, price: null, keeps: 7 };
+  openSheet(`<h2>${esc(name)}</h2>
+    <p class="small muted">What you buy, and what it costs. ${p.mine ? 'You’ve changed this one.' : 'Starting estimate. Change it to match your shop.'}</p>
+    <form class="form" id="pf" style="margin-top:10px">
+      <label class="f"><span>Pack (as it says on the shelf)</span><input type="text" name="label" value="${esc(p.label || '')}" placeholder="e.g. 1 kg bag"></label>
+      <div class="two">
+        <label class="f"><span>One pack holds</span><input type="number" step="any" min="0" name="size" value="${p.size}"></label>
+        <label class="f"><span>of</span><select name="base">${BASES.map(([k, l]) => `<option value="${k}" ${k === p.base ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      </div>
+      <label class="f"><span>Price (R)</span><input type="number" step="0.01" min="0" name="price" value="${p.price ?? ''}" inputmode="decimal"></label>
+      <label class="row small"><input type="checkbox" name="staple" ${p.staple ? 'checked' : ''} style="width:auto"> Pantry staple (lasts for weeks; only count what I use)</label>
+      <div class="row between" style="margin-top:12px">${p.mine ? '<button type="button" class="btn ghost small" data-reset>Back to the estimate</button>' : '<span></span>'}<div class="row"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn" type="submit">Save</button></div></div>
+    </form>
+    <p class="note" style="margin-top:8px">Recipes count in ${esc(BASES.find(b => b[0] === p.base)?.[1] || p.base)}. If a recipe uses spoons, they’re turned into grams or ml for you.</p>`, (sheet, close) => {
+    sheet.querySelector('form').onsubmit = e => {
+      e.preventDefault(); const f = new FormData(e.target);
+      savePack(name, { label: f.get('label').trim() || p.label, size: +f.get('size') || 1, base: f.get('base'), price: f.get('price') === '' ? null : +f.get('price'), staple: f.get('staple') === 'on', keeps: p.keeps || 7 });
+      close(); done(); toast('Saved ✦ used every week from now on');
+    };
+    const r = sheet.querySelector('[data-reset]');
+    if (r) r.onclick = () => { resetPack(name); close(); done(); };
+  });
+}
+
 // ================= Shopping =================
 function shop(body, h, rerender) {
   const t = D.today();
@@ -332,10 +445,19 @@ function shop(body, h, rerender) {
   const rw = viewWeek || cur;
   // shopping for this week if viewing it, otherwise for that rotation week's next occurrence
   const ws = D.addDays(D.weekStart(t), ((rw - cur + 4) % 4) * 7);
-  const groups = F.shoppingList(rw);
+  const S = F.shopPlan(rw);
+  const groups = S.groups;
   const checked = F.shopChecked(rw, ws);
   const total = Object.values(groups).flat().length;
   const got = Object.values(groups).flat().filter(i => checked[i.name]).length;
+  const fb = foodBudget();
+  const over = S.total - S.target;
+  const buyLine = i => !i.pack ? (i.amount ? esc(i.amount) : '') : i.staple ? `pantry · ${esc(i.pack.label)}` : `${i.packs} × ${esc(i.pack.label)}`;
+  const subLine = i => {
+    if (!i.pack) return i.extraId ? '' : `<button class="link-btn" data-act="price" data-id="${esc(i.name)}">add a pack size & price</button>`;
+    if (i.staple) return `check you have it · uses ${esc(i.amount)} ≈ ${rand(i.cost)}`;
+    return `uses ${esc(i.amount)}${i.left >= 0.1 * i.pack.size && i.left > 0.01 ?` · <span style="color:var(--violet)">${esc(F.leftLabel(i.left, i.pack))}</span>` : ''}`;
+  };
   body.innerHTML = `<section class="card stone">
       <div class="segmented" style="grid-template-columns:repeat(4,1fr)" role="group" aria-label="Rotation week">
         ${[1, 2, 3, 4].map(n => `<button data-act="rw" data-n="${n}" aria-pressed="${n === rw}"><b>Week ${n}</b><span>${n === cur ? 'this week' : `from ${D.shortDate(D.addDays(D.weekStart(t), ((n - cur + 4) % 4) * 7))}`}</span></button>`).join('')}
@@ -343,12 +465,35 @@ function shop(body, h, rerender) {
       <div class="row" style="margin-top:12px">${ring(total ? got / total : 0, `${got}/${total}`)}<div class="grow small"><b>Shopping for ${D.weekLabel(ws)}</b><div class="muted">Built from week ${rw}’s meal plan · ✦ = counts towards your 30</div></div></div>
       <div class="row wrap" style="margin-top:10px"><button class="btn small ghost" data-act="clear-shop">Untick all</button><button class="btn small ghost" data-act="copy-shop">Copy list</button></div>
     </section>
+    <section class="card ${over > 0 ? 'rose' : 'sage'}">
+      <div class="card-head"><div class="card-title"><span class="ico">${icons.piggy}</span><div><h2 style="font-size:20px">About ${rand(S.total)} a week</h2><div class="small muted">at ${fb.shop === 'woolworths' ? 'Woolworths' : 'Checkers'} prices · budget ${rand(S.target)} a week</div></div></div></div>
+      <div class="bar"><i style="width:${Math.min(100, S.target ? S.total / S.target * 100 : 0)}%;${over > 0 ? 'background:var(--rose-deep, #C9849A)' : ''}"></i></div>
+      <p class="small" style="margin-top:8px">This list costs about <b>${rand(S.till)}</b> at the till. Eggs, onions, garlic and frozen bags last longer than a week, and so do pantry staples (about ${rand(S.stapleUsed)} used), so an average week works out to ${rand(S.total)}. ${over > 0 ? `That’s <b>${rand(over)} over</b> your weekly food budget. Tap <b>Budget week</b> and the app picks meals that share ingredients, so you use up whole packs instead of buying new ones.` : `<b>${rand(-over)} under</b> your weekly budget ✦`}</p>
+      ${over > 0 || F.canUndoBudget(rw) ? budgetButtons(rw) : ''}
+      ${S.noPrice ? `<p class="note" style="margin-top:6px">${S.noPrice} item${S.noPrice > 1 ? 's have' : ' has'} no price yet, so the real total is a bit higher.</p>` : ''}
+      <details class="more" style="margin-top:8px"><summary>Prices & budget</summary>
+        <div class="two" style="margin-top:8px">
+          <label class="f"><span>Prices from</span><select data-fb="shop"><option value="checkers" ${fb.shop !== 'woolworths' ? 'selected' : ''}>Checkers</option><option value="woolworths" ${fb.shop === 'woolworths' ? 'selected' : ''}>Woolworths</option></select></label>
+          <label class="f"><span>Food budget a month (R)</span><input type="number" min="0" step="50" data-fb="monthly" value="${fb.monthly}"></label>
+        </div>
+        <p class="note" style="margin-top:6px">Prices are estimates from late 2026 and change often. Tap any price to type what’s on your till slip; it sticks for next time.</p>
+      </details>
+      <button class="btn small soft" data-act="log-shop" style="margin-top:10px">Log this shop in my budget</button>
+    </section>
     ${Object.entries(SHOP_CATS).map(([k, label]) => groups[k].length ? `<section class="card">
       <div class="card-head"><h2 style="font-size:20px">${label}</h2><span class="small muted">${groups[k].filter(i => checked[i.name]).length}/${groups[k].length}</span></div>
       ${groups[k].map(i => `<div class="item ${checked[i.name] ? 'done' : ''}">${tick(!!checked[i.name], `data-act="got" data-id="${esc(i.name)}" aria-label="Got ${esc(i.name)}"`, 'sm')}
-        <div class="grow"><b>${i.is30 ? '<span style="color:var(--violet)">✦</span> ' : ''}${esc(i.name)}${i.amount ? ` <span class="muted" style="font-weight:400">· ${esc(i.amount)}</span>` : ''}</b>${i.swappedFrom ? `<small style="color:var(--violet)">instead of ${esc(i.swappedFrom)}</small>` : ''}${i.uses.length ? `<small>${i.uses.map(esc).join(', ')}</small>` : '<small>added by you</small>'}</div>
-        ${i.extraId ? `<button class="icon-btn" data-act="del-extra" data-id="${i.extraId}" aria-label="Remove">${icons.trash}</button>` : i.swappedFrom ? '' : `<button class="btn small ghost" data-act="cant" data-id="${esc(i.name)}" style="padding:4px 10px;font-size:12px">can’t get</button>`}</div>`).join('')}
+        <div class="grow"><b>${i.is30 ? '<span style="color:var(--violet)">✦</span> ' : ''}${esc(i.name)}${buyLine(i) ? ` <span class="muted" style="font-weight:400">· ${buyLine(i)}</span>` : ''}</b>${i.swappedFrom ? `<small style="color:var(--violet)">instead of ${esc(i.swappedFrom)}</small>` : ''}<small>${subLine(i)}</small>${i.uses.length ? `<small class="faint">${i.uses.map(esc).join(', ')}</small>` : '<small>added by you</small>'}</div>
+        <div class="stack" style="gap:4px;align-items:flex-end">
+          ${i.pack && !i.staple ? `<button class="link-btn" data-act="price" data-id="${esc(i.name)}" style="font-weight:600;color:var(--ink)">${i.pack.price != null ? rand(i.till) : 'R ?'}</button>` : i.pack && i.staple ? `<button class="link-btn small" data-act="price" data-id="${esc(i.name)}">${i.pack.price != null ? rand(i.pack.price) : 'R ?'}</button>` : ''}
+          ${i.extraId ? `<button class="icon-btn" data-act="del-extra" data-id="${i.extraId}" aria-label="Remove">${icons.trash}</button>` : i.swappedFrom ? '' : `<button class="btn small ghost" data-act="cant" data-id="${esc(i.name)}" style="padding:4px 10px;font-size:12px">can’t get</button>`}
+        </div></div>`).join('')}
     </section>` : '').join('')}
+    ${S.leftovers.length ? `<section class="card wash">
+      <div class="card-head"><div class="card-title"><span class="ico">${icons.leaf}</span><div><h2 style="font-size:20px">Use it up</h2><div class="small muted">what’s left in the packs after this week’s meals</div></div></div></div>
+      ${S.leftovers.map(l => `<div class="item" style="align-items:flex-start"><div class="grow"><b>${esc(l.name)} <span class="muted" style="font-weight:400">· ${esc(F.leftLabel(l.left, l.pack))}</span></b><small>${esc(l.tip)}</small>${l.also.length ? `<small style="color:var(--violet)">also in: ${l.also.map(esc).join(', ')}</small>` : ''}</div></div>`).join('')}
+      <p class="note" style="margin-top:8px">Weekends are free on the plan: a great time for an omelette, soup or smoothie with these.</p>
+    </section>` : ''}
     ${unavailableCard(rw, ws)}
     <section class="card">
       <div class="card-head"><h2 style="font-size:20px">Add something</h2></div>
@@ -365,8 +510,23 @@ function shop(body, h, rerender) {
   };
   h['del-extra'] = el => { store.update(`shop:extra:w${rw}`, l => l.filter(x => x.id !== el.dataset.id), []); rerender(); };
   wireUnavailable(h, rw, ws, rerender);
+  wireBudget(h, rw, rerender);
+  h.price =el => priceSheet(el.dataset.id, rerender);
+  h['log-shop'] = () => {
+    const v = prompt('How much did the shop cost? (R)', String(Math.round(S.till)));
+    const amt = +String(v || '').replace(/[^\d.]/g, '');
+    if (!(amt > 0)) return;
+    addSpend(D.today(), 'Groceries', 'living', amt, `Food shop · ${D.weekLabel(ws)}`);
+    toast(`${rand(amt)} logged under Groceries ✦`);
+  };
+  body.onchange = e => {
+    const k = e.target.dataset.fb; if (!k) return;
+    store.update('food:budget', b => { b[k] = k === 'monthly' ? Math.max(0, +e.target.value || 0) : e.target.value; }, foodBudget());
+    rerender();
+  };
   h['copy-shop'] = async () => {
-    const text = Object.entries(SHOP_CATS).filter(([k]) => groups[k].length).map(([k, label]) => `${label}\n` + groups[k].filter(i => !checked[i.name]).map(i => `• ${i.name}${i.amount ? ` (${i.amount})` : ''}`).join('\n')).join('\n\n');
+    const text = Object.entries(SHOP_CATS).filter(([k]) => groups[k].length).map(([k, label]) => `${label}\n` + groups[k].filter(i => !checked[i.name] && !i.staple).map(i => `• ${i.name}${i.pack ? ` (${i.packs} × ${i.pack.label})` : i.amount ? ` (${i.amount})` : ''}`).join('\n')).filter(s => s.includes('•')).join('\n\n')
+      + (Object.values(groups).flat().some(i => i.staple) ? `\n\nCheck the pantry\n` + Object.values(groups).flat().filter(i => i.staple).map(i => `• ${i.name}`).join('\n') : '');
     try { await navigator.clipboard.writeText(text); toast('List copied: paste it into WhatsApp or Notes'); } catch { toast('Could not copy on this device'); }
   };
   body.onkeydown = e => { if (e.key === 'Enter' && e.target.id === 'extra-name') { e.preventDefault(); h['add-extra'](); } };
