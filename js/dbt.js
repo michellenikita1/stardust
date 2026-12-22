@@ -30,7 +30,7 @@ export const newEntry = () => ({ id: uid(), started: new Date().toISOString().sl
 
 const chipRow = (group, list, picked, extraAttr = '') => `<div class="chips">${list.map(t => `<button type="button" class="chip" data-chip="${group}" data-v="${esc(t)}" aria-pressed="${picked.includes(t)}" ${extraAttr}>${esc(t)}</button>`).join('')}</div>`;
 /** chips you can toggle, plus "add your own" */
-function tagStep(body, entry, save, key, list, hint) {
+export function tagStep(body, entry, save, key, list, hint) {
   const draw = () => {
     const all = [...new Set([...list, ...entry[key]])];
     body.querySelector('.tag-host').innerHTML = chipRow(key, all, entry[key]) +

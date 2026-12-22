@@ -183,6 +183,7 @@ function areaCard(a, list, focus) {
         </div>`).join('')}
     ${!list.length && !editing ? '<p class="small muted">No goals here yet. Tap edit to add one.</p>' : ''}
     ${a.id === 'wealth' && !editing && !list.some(g => g.money) ? `<button class="btn small soft" data-act="money-new" data-area="wealth" style="margin-top:10px">✦ Track paying off my bond</button>` : ''}
+    ${a.id === 'love' && !editing ? '<a class="btn small soft" href="#/trackers/love" style="margin-top:10px;text-decoration:none">✦ Spot an old pattern, practise a new one</a>' : ''}
     ${editing ? `<div class="editor-row"><input type="text" data-new="${a.id}" placeholder="Add a goal…"><button class="btn small" data-act="add" data-area="${a.id}">${icons.plus} Add</button></div>
       <button class="link-btn" data-act="money-new" data-area="${a.id}" style="margin-top:4px">+ money goal (bond, loan or savings, tracked in rand)</button>` : ''}
     <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="link-btn" data-act="edit" data-area="${a.id}">${editing ? 'done' : 'edit goals'}</button></div>

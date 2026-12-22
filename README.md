@@ -32,6 +32,12 @@ The app saves on each device first and syncs when it has signal, so it still wor
 | **4. Plan, money & heart** | Weekly planner (week goal, 04:45–21:30 time blocks, Mon–Sun + Extra), budget in Rand (income, planned vs actual, no-spend days, impulse log), bond payoff tracker in Yearly goals, manifestation planner with look-back, dopamine menu, wins jar, weekly review, Sunday reset, brain dump. Also: night reading replaces journaling, with reading minutes; custom length for hikes | ✅ Ready |
 | **5. Nudges** | Phone reminders (morning, habit check, reading, weekend list, Sunday reset and review, payday, period heads-up, water and spending, each with its own time and days), the weekly summary email with focus areas you choose, the bottom tabs grouped into sections, and a weekend to-do list on Today | ✅ **Ready to test** |
 
+## ✅ Update 6 test checklist (Old love, new love)
+- [ ] Goals → Finding love: your intention is still there. Below it, start **Old love, new love** (9 short steps, saved as you go).
+- [ ] Finish it: your old pattern and new pattern show on a card. Tap "I noticed the old one" or "I did the new one", and Undo takes the last tap back.
+- [ ] The small experiment shows under Do Hard Things.
+- [ ] With a Therapy PIN set, the exercise is locked too. Your intention stays visible.
+
 ## ✅ Update 5 test checklist (whole packs, tap-to-add 30, nutrients tab)
 - [ ] Food → Shopping: costs are whole packs. Nuts, oil, spices and rice show "already in your cupboard · R 0" in the weeks after you buy them, and the card shows all 4 weeks plus the average.
 - [ ] Food → 30 a week: tap a chip to add it, double-tap if you had it again (×2), tap a dark chip to take it off, and Undo puts it back. Search filters the chips and finds other foods.
@@ -113,7 +119,7 @@ On your PC first, then on your phone:
 ## Privacy
 
 - Nothing personal is stored in these files. Your data lives only in your Supabase database, locked to your login by Row Level Security (see `supabase/schema.sql`).
-- Therapy entries (pattern finder and sessions) and your body details (weight) **never leave your phone**: they are saved on the device only, not synced to Supabase, and can be locked with a PIN (Heart → Therapy → Privacy & PIN). They are included in Settings → Backup, so keep that file somewhere private. Food logs and gut check-ins sync to your private Supabase like everything else.
+- Therapy entries (pattern finder, Old love, new love, and sessions) and your body details (weight) **never leave your phone**: they are saved on the device only, not synced to Supabase, and can be locked with a PIN (Heart → Therapy → Privacy & PIN). They are included in Settings → Backup, so keep that file somewhere private. Food logs and gut check-ins sync to your private Supabase like everything else.
 - The key in `js/config.js` is the **publishable** key. It's designed to be public, so it's fine for anyone to see it. Never put the *secret* / *service_role* key in this repo.
 
 ## Updating the app later

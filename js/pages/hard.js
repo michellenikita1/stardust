@@ -22,7 +22,7 @@ export default function render(root) {
     </section>
     <section class="card">
       <h2 style="font-size:20px">Up next</h2>
-      ${todo.map(x => `<div class="item">${tick(false, `data-act="tog" data-id="${x.id}" aria-label="Done: ${esc(x.text)}"`, 'sm')}<div class="grow"><b>${esc(x.text)}</b><small>${x.from === 'dbt' ? 'from your pattern finder · ' : ''}added ${D.niceDate(x.added)}</small></div><button class="icon-btn" data-act="del" data-id="${x.id}" aria-label="Delete">${icons.trash}</button></div>`).join('') || '<p class="small muted">Nothing planned. Add one above, or finish a pattern finder in Therapy.</p>'}
+      ${todo.map(x => `<div class="item">${tick(false, `data-act="tog" data-id="${x.id}" aria-label="Done: ${esc(x.text)}"`, 'sm')}<div class="grow"><b>${esc(x.text)}</b><small>${x.from === 'dbt' ? 'from your pattern finder · ' : x.from === 'love' ? 'from Old love, new love · ' : ''}added ${D.niceDate(x.added)}</small></div><button class="icon-btn" data-act="del" data-id="${x.id}" aria-label="Delete">${icons.trash}</button></div>`).join('') || '<p class="small muted">Nothing planned. Add one above, or finish a pattern finder in Therapy.</p>'}
     </section>
     ${done.length ? `<section class="card"><h2 style="font-size:20px">Done ✦</h2>
       ${done.slice(0, 30).map(x => `<div class="item done">${tick(true, `data-act="tog" data-id="${x.id}" aria-label="Undo: ${esc(x.text)}"`, 'sm')}<div class="grow"><b>${esc(x.text)}</b><small>${D.niceDate(x.done)}</small></div><button class="icon-btn" data-act="del" data-id="${x.id}" aria-label="Delete">${icons.trash}</button></div>`).join('')}</section>` : ''}

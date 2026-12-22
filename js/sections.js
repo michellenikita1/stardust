@@ -26,7 +26,7 @@ export const SECTIONS = [
       ['trackers/creativity', 'Creativity', 'flower', 'weekly time log'],
       ['trackers/therapy', 'Therapy', 'leaf', 'pattern finder, sessions · this device only'],
       ['trackers/income', 'Second income', 'piggy', 'ideas, next steps, Rand'],
-      ['trackers/love', 'Finding love', 'hands', 'a gentle intention'],
+      ['trackers/love', 'Finding love', 'hands', 'intention, old patterns and new ones'],
       ['trackers/ai', 'Learned with AI', 'sparkle', 'weekly learning log'],
     ] },
   { id: 'food', label: 'Food', tab: 'Food', icon: 'egg', home: 'food', script: 'nourish',

@@ -1,5 +1,5 @@
 // Do Hard Things: small brave steps, planned or done. Synced like the rest of your goals.
-// { id, text, added, done: 'YYYY-MM-DD' | null, from: 'me' | 'dbt' }
+// { id, text, added, done: 'YYYY-MM-DD' | null, from: 'me' | 'dbt' | 'love' }
 import * as store from './store.js';
 import * as D from './dates.js';
 import { uid } from './ui.js';

@@ -9,6 +9,7 @@ import * as M from '../model.js';
 import * as P from '../private.js';
 import * as DBTX from '../dbt.js';
 import { DBT } from '../dbt.js';
+import * as LM from '../lovemap.js';
 import { drawStep } from '../exercise.js';
 import { addHard, getHard } from '../hard.js';
 
@@ -194,17 +195,22 @@ function creativity(body, h, rerender) {
   body.onchange = e => { if (e.target.hasAttribute('data-goal')) { store.update('settings', s => { s.creativeGoal = +e.target.value || 120; }, {}); rerender(); } };
 }
 
+/** The PIN form shown when private entries are locked */
+function lockedCard(host, rerender, title) {
+  host.innerHTML = `<section class="card wash" style="text-align:center">
+      <h2>${title}</h2><p class="small muted">Type your PIN to open it.</p>
+      <form id="pin-form" class="row" style="justify-content:center;margin-top:12px;gap:8px"><input type="password" inputmode="numeric" autocomplete="off" id="pin" placeholder="PIN" style="max-width:140px;text-align:center"><button class="btn small">Open</button></form>
+      <p class="note" style="margin-top:10px">Forgot it? Restore a backup made before the PIN was set (Settings → Backup).</p>
+    </section>`;
+  const f = host.querySelector('#pin-form');
+  f.onsubmit = async e => { e.preventDefault(); if (await P.unlock(host.querySelector('#pin').value)) rerender(); else { toast('That PIN didn’t match'); host.querySelector('#pin').select(); } };
+}
+
 // ---------- Therapy: exercises, sessions and private notes (this device only, PIN optional) ----------
 let run = null; // the exercise in progress: { entry, step }
 function therapy(body, h, rerender) {
   if (!P.isUnlocked()) {
-    body.innerHTML = `<section class="card wash" style="text-align:center">
-        <h2>Therapy is locked</h2><p class="small muted">Type your PIN to open it.</p>
-        <form id="pin-form" class="row" style="justify-content:center;margin-top:12px;gap:8px"><input type="password" inputmode="numeric" autocomplete="off" id="pin" placeholder="PIN" style="max-width:140px;text-align:center"><button class="btn small">Open</button></form>
-        <p class="note" style="margin-top:10px">Forgot it? Restore a backup made before the PIN was set (Settings → Backup).</p>
-      </section>`;
-    const f = body.querySelector('#pin-form'); body.querySelector('#pin').focus();
-    f.onsubmit = async e => { e.preventDefault(); if (await P.unlock(body.querySelector('#pin').value)) rerender(); else { toast('That PIN didn’t match'); body.querySelector('#pin').select(); } };
+    lockedCard(body, rerender, 'Therapy is locked');
     return;
   }
   const save = () => P.updateP('dbt', l => { const i = l.findIndex(x => x.id === run.entry.id); if (i < 0) l.unshift(run.entry); else l[i] = run.entry; }, []);
@@ -348,17 +354,86 @@ function income(body, h, rerender) {
   });
 }
 
-// ---------- Finding love: a gentle intention, no tracking ----------
-function love(body) {
+// ---------- Finding love: your intention, plus "Old love, new love" (exercise answers stay on this device) ----------
+let loveRun = null; // the exercise in progress: { entry, step }
+function love(body, h, rerender) {
+  if (loveRun && P.isUnlocked()) {
+    loveRun.entry.step = loveRun.step;
+    const save = () => LM.saveEntry(loveRun.entry);
+    drawStep(body, LM.LOVE, loveRun.entry, {
+      step: loveRun.step, save,
+      go: n => { loveRun.step = n; rerender(); },
+      quit: () => { loveRun = null; rerender(); toast('Saved. Pick it up whenever you’re ready'); },
+      done: () => {
+        const e = loveRun.entry; e.status = 'done'; e.finished = e.finished || D.today();
+        if (e.next.trim() && !e.hardId) e.hardId = addHard(e.next.trim(), { from: 'love' }).id;
+        save(); loveRun = null; rerender(); toast('Done ✦ that took courage');
+      },
+    });
+    return;
+  }
   const l = store.get('love', { intention: '' });
   body.innerHTML = `<section class="card rose stardust" style="text-align:center;padding:30px 22px">
       <span style="display:inline-block;width:56px;color:var(--ink)">${icons.hands}</span>
       <p class="tiny" style="color:var(--violet);margin-top:8px">my intention</p>
       <textarea data-love style="margin-top:12px;font-family:var(--serif);font-style:italic;font-size:21px;text-align:center;background:transparent;border-color:transparent;min-height:140px" placeholder="I am open to a love that feels easy, kind and joyful…">${esc(l.intention)}</textarea>
-      <p class="small muted">No tracking, no pressure. Just a reminder of what you’re open to.</p>
-    </section>`;
+      <p class="small muted">No pressure. Just a reminder of what you’re open to.</p>
+    </section>
+    <div id="love-map" class="page"></div>`;
   let t;
   body.oninput = e => { if (!e.target.hasAttribute('data-love')) return; clearTimeout(t); const v = e.target.value; t = setTimeout(() => store.set('love', { intention: v }), 500); };
+  const host = body.querySelector('#love-map');
+  if (!P.isUnlocked()) { lockedCard(host, rerender, 'Old love, new love is locked'); return; }
+  loveMap(host, h, rerender);
+}
+
+function loveMap(host, h, rerender) {
+  const X = LM.LOVE;
+  const list = LM.entries();
+  const done = list.filter(e => e.status === 'done');
+  const drafts = list.filter(e => e.status !== 'done');
+  const oldP = e => e.repeatsText || e.repeats.join(', ') || e.instead || 'Not filled in yet';
+  const newP = e => (e.will ? `${e.when ? `When ${esc(e.when)}, ` : ''}I will ${esc(e.will)}${e.instead ? ` instead of ${esc(e.instead)}` : ''}` : 'Not filled in yet. Tap edit to add it.');
+  const line = (label, ...v) => { const s = v.flat().filter(x => x && x.trim()).join(' · '); return s ? `<p style="margin-top:4px"><b>${label}:</b> ${esc(s)}</p>` : ''; };
+  const n = (e, k) => e.log.filter(x => x.kind === k).length;
+  host.innerHTML = `${done.map(e => `<section class="card stardust">
+      <div class="tiny faint">my pattern · ${D.niceDate(e.finished)}</div>
+      <p class="small muted" style="margin-top:8px">Old</p><p>${esc(oldP(e))}</p>
+      <p class="small muted" style="margin-top:10px">New</p><p style="font-family:var(--serif);font-size:20px;line-height:1.35">${newP(e)}</p>
+      ${e.dontNeed ? `<p class="small" style="margin-top:10px">✦ To be loved, I don’t need to ${esc(e.dontNeed)}</p>` : ''}
+      ${e.boundary ? `<p class="small" style="margin-top:6px"><b>My boundary:</b> ${esc(e.boundary)}</p>` : ''}
+      <label class="f" style="margin-top:14px"><span>What happened? (optional)</span><input type="text" data-love-note="${e.id}" placeholder="e.g. Said what I needed, my heart was racing"></label>
+      <div class="row wrap" style="margin-top:8px;gap:8px"><button class="btn small soft" data-act="love-saw" data-id="${e.id}">I noticed the old one</button><button class="btn small" data-act="love-new" data-id="${e.id}">I did the new one ✦</button></div>
+      <p class="small muted" style="margin-top:8px">Noticed ${n(e, 'saw')}× · did the new one ${n(e, 'new')}×${e.log.length ? ` · <button class="link-btn" data-act="love-undo" data-id="${e.id}">undo last</button>` : ' · noticing counts too'}</p>
+      ${e.log.length ? `<details class="more"><summary>My practice</summary>${e.log.slice(0, 20).map(x => `<p class="small" style="margin-top:4px">${D.niceDate(x.date)} · ${x.kind === 'new' ? 'did the new one ✦' : 'noticed the old one'}${x.note ? `: ${esc(x.note)}` : ''}</p>`).join('')}</details>` : ''}
+      <details class="more"><summary>All my answers</summary><div class="small">
+        ${line('What came with love', e.learned, e.learnedText)}${line('What repeats', e.repeats)}${line('I pick it', e.pick)}${line('I bring it out', e.invite)}${line('I look for proof', e.prove)}${line('When it gets hard', e.hard, e.hardText)}${line('Underneath', e.under, e.underText)}${line('What I need', e.needs)}${[e.want, e.behind, e.deeper].some(Boolean) ? `<p style="margin-top:4px"><b>Want → need:</b> ${[e.want, e.behind, e.deeper].filter(Boolean).map(esc).join(' → ')}</p>` : ''}${line('To the younger me', e.young)}${line('My experiment', e.next)}
+      </div></details>
+      <div class="row" style="margin-top:8px"><button class="link-btn" data-act="love-edit" data-id="${e.id}">edit</button><button class="link-btn" data-act="love-del" data-id="${e.id}" style="color:var(--ink-soft)">delete</button></div>
+    </section>`).join('')}
+    <section class="card">
+      <div class="tiny faint">exercise · about 15 minutes</div><h2>${esc(X.title)}</h2>
+      <p class="small" style="margin-top:6px">${esc(X.intro)}</p>
+      ${drafts.map(d => `<div class="item"><div class="grow"><b>Unfinished · ${D.niceDate(d.started)}</b><small>step ${d.step + 1} of ${X.steps.length}</small></div><button class="btn small soft" data-act="love-edit" data-id="${d.id}">Continue</button><button class="icon-btn" data-act="love-del" data-id="${d.id}" aria-label="Delete">${icons.trash}</button></div>`).join('')}
+      <button class="btn small" data-act="love-start" style="margin-top:10px">${icons.plus} ${list.length ? 'Map another pattern' : 'Start'}</button>
+      <p class="note" style="margin-top:10px">Your answers stay on this device only${P.lockOn() ? ', locked with your Therapy PIN' : '. To lock them, set a PIN under <a href="#/trackers/therapy">Therapy</a>'}.</p>
+      <details class="more"><summary>Where this comes from, and when to get help</summary>
+        <p class="small">${esc(X.credit)}, in our own words. It isn’t his official exercise. Listen: ${LM.SOURCES.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(', ')}.</p>
+        <p class="small" style="margin-top:6px">It’s for reflection, not a diagnosis or a replacement for therapy. If someone hurts, threatens or controls you, that isn’t your pattern to fix. The free, 24-hour GBV Command Centre is on <a href="tel:0800428428">0800 428 428</a>.</p></details>
+    </section>`;
+  const start = entry => { loveRun = { entry, step: entry.status === 'done' ? 0 : entry.step || 0 }; rerender(); };
+  const log = (kind, msg) => el => {
+    const id = el.dataset.id;
+    LM.logPractice(id, kind, host.querySelector(`[data-love-note="${id}"]`).value.trim());
+    rerender(); toast(msg);
+    if (kind === 'new') sparkle(document.querySelector(`[data-act="love-new"][data-id="${id}"]`), 18);
+  };
+  h['love-start'] = () => start(LM.newEntry());
+  h['love-edit'] = el => start(JSON.parse(JSON.stringify(list.find(x => x.id === el.dataset.id))));
+  h['love-del'] = el => { if (!confirm('Delete this and its practice log? This can’t be undone.')) return; LM.deleteEntry(el.dataset.id); rerender(); };
+  h['love-saw'] = log('saw', 'Noticed ✦ that’s where change starts');
+  h['love-new'] = log('new', 'You did the new one ✦');
+  h['love-undo'] = el => { const e = list.find(x => x.id === el.dataset.id); LM.undoPractice(e.id, e.log[0].id); rerender(); };
 }
 
 // ---------- AI learning log ----------
