@@ -32,6 +32,23 @@ The app saves on each device first and syncs when it has signal, so it still wor
 | **4. Plan, money & heart** | Weekly planner (week goal, 04:45–21:30 time blocks, Mon–Sun + Extra), budget in Rand (income, planned vs actual, no-spend days, impulse log), bond payoff tracker in Yearly goals, manifestation planner with look-back, dopamine menu, wins jar, weekly review, Sunday reset, brain dump. Also: night reading replaces journaling, with reading minutes; custom length for hikes | ✅ Ready |
 | **5. Nudges** | Phone reminders (morning, habit check, reading, weekend list, Sunday reset and review, payday, period heads-up, water and spending, each with its own time and days), the weekly summary email with focus areas you choose, the bottom tabs grouped into sections, and a weekend to-do list on Today | ✅ **Ready to test** |
 
+## ✅ Update 5 test checklist (whole packs, tap-to-add 30, nutrients tab)
+- [ ] Food → Shopping: costs are whole packs. Nuts, oil, spices and rice show "already in your cupboard · R 0" in the weeks after you buy them, and the card shows all 4 weeks plus the average.
+- [ ] Food → 30 a week: tap a chip to add it, double-tap if you had it again (×2), tap a dark chip to take it off, and Undo puts it back. Search filters the chips and finds other foods.
+- [ ] Every different food counts as 1.
+- [ ] Food → Nutrients: nutrients, activity, protein target, "To boost next week" and "Tips from your week".
+- [ ] Food → Gut reset → Rebuild the week: about 30–35 different foods, a ferment every day.
+
+## ✅ Update 4 test checklist (food log, gut reset, pattern finder, hard things)
+- [ ] Food → 30 a week: search "apples", tap Red apple. It counts once, however many times you tap. Herbs and spices count ¼.
+- [ ] Tick a meal as eaten on the Meal plan: its foods appear under "This week".
+- [ ] Tap "show" on Nutrients & activity: 15 nutrients, your activity, protein target, and ideas for anything low.
+- [ ] Food → Gut reset: start a week, open a recipe, tap an ingredient to exclude it, try "swap" and "Log this meal".
+- [ ] Start a ferment jar: a "Check your jar" nudge appears in Reminders.
+- [ ] Heart → Therapy: run the pattern finder. Set a PIN under Privacy & PIN, leave the app, come back: it asks for the PIN.
+- [ ] Today: type a hard thing you did and tap "I did it". The wins count goes up.
+- [ ] Fitness: log a hike with km; it shows in the weekly summary.
+
 ## ✅ Update 3 test checklist (food costs, my recipes, planner, AI tool)
 
 - [ ] Food → Shopping shows **About R… this week** against your budget (R3 000 a month ≈ R692 a week). Each item says how many packs to buy (e.g. "1 × 1 kg bag") and what's left over.
@@ -96,6 +113,7 @@ On your PC first, then on your phone:
 ## Privacy
 
 - Nothing personal is stored in these files. Your data lives only in your Supabase database, locked to your login by Row Level Security (see `supabase/schema.sql`).
+- Therapy entries (pattern finder and sessions) and your body details (weight) **never leave your phone**: they are saved on the device only, not synced to Supabase, and can be locked with a PIN (Heart → Therapy → Privacy & PIN). They are included in Settings → Backup, so keep that file somewhere private. Food logs and gut check-ins sync to your private Supabase like everything else.
 - The key in `js/config.js` is the **publishable** key. It's designed to be public, so it's fine for anyone to see it. Never put the *secret* / *service_role* key in this repo.
 
 ## Updating the app later

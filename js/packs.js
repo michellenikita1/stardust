@@ -5,7 +5,7 @@ import * as store from './store.js';
 
 // key: ingredient name as used in recipes (lower case)
 // base: the unit the pack is counted in · size: how many of those in one pack · keeps: days it lasts once bought
-// staple: pantry items you buy now and then (oil, spices, rice), costed only for what you use
+// staple: pantry items that last for weeks (oil, spices, rice, nuts): you pay for the whole pack once, and what's left carries into the next weeks
 const P = (label, base, size, checkers, woolworths, keeps, extra = {}) => ({ label, base, size, checkers, woolworths, keeps, ...extra });
 export const PACKS = {
   'oats': P('500 g bag', 'g', 500, 44.99, 39.99, 180, { staple: true }),
@@ -23,7 +23,7 @@ export const PACKS = {
   'egg': P('6 eggs', 'each', 6, 29.99, 42.99, 21),
   'avocado': P('2-pack', 'each', 2, 34.99, 44.99, 4),
   'sourdough': P('loaf (≈14 slices)', 'slice', 14, 39.99, 44.99, 4, { freeze: true }),
-  'tomato': P('1 kg bag (≈8)', 'each', 8, 34.99, 49.99, 7),
+  'tomato': P('1 kg bag (≈7)', 'each', 7, 32.99, 49.99, 7),
   'chilli': P('punnet (≈6)', 'each', 6, 14.99, 21.99, 7, { pinch: 0.1 }),
   'lettuce': P('1 head', 'head', 1, 19.99, 26.99, 6),
   'rocket': P('100 g bag', 'g', 100, 24.99, 32.99, 4),
@@ -76,13 +76,33 @@ export const PACKS = {
   'ginger': P('≈120 g piece', 'thumb', 6, 14.99, 24.99, 21),
   'turmeric': P('50 g jar', 'g', 50, 24.99, 34.99, 365, { staple: true }),
   'tofu': P('250 g block', 'g', 250, 39.99, 49.99, 7),
-  'cashews': P('100 g bag', 'g', 100, 39.99, 49.99, 90, { staple: true }),
+  'cashews': P('100 g bag', 'g', 100, 42.99, 49.99, 90, { staple: true }),
   'soy sauce': P('250 ml bottle', 'ml', 250, 29.99, 39.99, 365, { staple: true }),
   'kimchi': P('350 g jar', 'g', 350, 79.99, 69.99, 30),
   'peas': P('500 g frozen', 'g', 500, 29.99, 39.99, 90, { frozen: true }),
   'sesame seeds': P('100 g bag', 'g', 100, 24.99, 34.99, 180, { staple: true }),
   'noodles': P('250 g egg noodles', 'g', 250, 24.99, 34.99, 365, { staple: true }),
   'peanuts': P('200 g bag', 'g', 200, 24.99, 39.99, 90, { staple: true }),
+  // Gut Reset Week
+  'kefir': P('1 L bottle', 'ml', 1000, 39.99, 49.99, 14),
+  'amasi': P('1 L bottle', 'ml', 1000, 26.99, 32.99, 10),
+  'sauerkraut': P('500 g jar', 'g', 500, 49.99, 64.99, 60),
+  'fermented carrots': P('500 g jar (or your own jar: free)', 'g', 500, 54.99, 59.99, 60),
+  'banana': P('bunch (≈6)', 'each', 6, 22.99, 32.99, 6),
+  'apple': P('1.5 kg bag (≈9)', 'each', 9, 32.99, 44.99, 21),
+  'orange': P('1.5 kg bag (≈8)', 'each', 8, 29.99, 39.99, 21),
+  'sweet potato': P('1 kg bag (≈4)', 'each', 4, 24.99, 34.99, 14),
+  'butternut': P('1 butternut (≈1 kg)', 'g', 1000, 19.99, 29.99, 30),
+  'raisins': P('250 g bag', 'g', 250, 29.99, 39.99, 180, { staple: true }),
+  'cinnamon': P('30 g jar', 'g', 30, 24.99, 34.99, 365, { staple: true, pinch: 0.3 }),
+  'cumin': P('50 g jar', 'g', 50, 24.99, 34.99, 365, { staple: true }),
+  'peanut butter': P('400 g jar', 'g', 400, 39.99, 54.99, 90, { staple: true }),
+  'butter beans': P('400 g tin', 'tin', 1, 18.99, 24.99, 3, { tin: true }),
+  'brown lentils': P('400 g tin', 'tin', 1, 17.99, 23.99, 3, { tin: true }),
+  'red lentils': P('500 g bag', 'g', 500, 34.99, 44.99, 365, { staple: true }),
+  'tuna': P('170 g tin', 'tin', 1, 29.99, 36.99, 3, { tin: true }),
+  'sardines': P('120 g tin', 'tin', 1, 19.99, 26.99, 3, { tin: true }),
+  'hake': P('800 g frozen fillets', 'g', 800, 99.99, 129.99, 90, { frozen: true }),
 };
 
 // Ideas for what's left over, so nothing goes off
@@ -136,7 +156,7 @@ export const foodBudget = () => store.get('food:budget', { monthly: 3000, shop: 
 export const weeklyTarget = () => Math.round((foodBudget().monthly || 0) * 12 / 52);
 
 /** A pack, with your own changes on top */
-const ALIAS = { rice: 'rice / brown rice', 'brown rice': 'rice / brown rice', eggs: 'egg', tomatoes: 'tomato', onions: 'onion', potatoes: 'potato', lemons: 'lemon', carrots: 'carrot', chicken: 'chicken', 'chicken breast': 'chicken', 'baby spinach': 'spinach', yogurt: 'yoghurt', 'plain yoghurt': 'yoghurt' };
+const ALIAS = { 'rolled oats': 'oats', bananas: 'banana', apples: 'apple', oranges: 'orange', 'sweet potatoes': 'sweet potato', rice: 'rice / brown rice', 'brown rice': 'rice / brown rice', eggs: 'egg', tomatoes: 'tomato', onions: 'onion', potatoes: 'potato', lemons: 'lemon', carrots: 'carrot', chicken: 'chicken', 'chicken breast': 'chicken', 'baby spinach': 'spinach', yogurt: 'yoghurt', 'plain yoghurt': 'yoghurt' };
 export function packFor(name) {
   const k = ALIAS[norm(name)] || norm(name);
   const mine = store.get('food:packs', {})[k];
