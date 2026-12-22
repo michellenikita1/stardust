@@ -36,7 +36,8 @@ export function logSheet(date, done, existing) {
     <form class="form" id="fit-form">
       <label class="f"><span>Date</span><input type="date" name="date" value="${s.date}" max="${D.today()}"></label>
       <div><span class="field-label">Type</span><div class="chips" data-group="type">${FIT_TYPES.map(t => `<button type="button" class="chip" data-v="${t.id}" aria-pressed="${s.type === t.id}">${t.label}</button>`).join('')}</div></div>
-      <div id="weekend-acts" style="${s.type === 'weekend' ? '' : 'display:none'}"><span class="field-label">Activity</span><div class="chips" data-group="activity">${WEEKEND_ACTIVITIES.map(a => `<button type="button" class="chip" data-v="${a}" aria-pressed="${s.activity === a}">${a}</button>`).join('')}</div></div>
+      <div id="weekend-acts" style="${s.type === 'weekend' ? '' : 'display:none'}"><span class="field-label">Activity</span><div class="chips" data-group="activity">${WEEKEND_ACTIVITIES.map(a => `<button type="button" class="chip" data-v="${a}" aria-pressed="${s.activity === a}">${a}</button>`).join('')}</div>
+        <label class="f" id="km-wrap" style="margin-top:8px;max-width:160px"><span>Distance (km, optional)</span><input type="number" name="km" min="0" max="100" step="0.5" inputmode="decimal" value="${s.km || ''}" placeholder="e.g. 10"></label></div>
       <div><span class="field-label">Duration</span><div class="chips" data-group="duration">${FIT_DURATIONS.map(x => `<button type="button" class="chip" data-v="${x.id}" aria-pressed="${s.duration === x.id}">${x.label}</button>`).join('')}<button type="button" class="chip" data-v="custom" aria-pressed="${isCustom}">Other length</button></div>
         <div class="row" id="custom-time" style="margin-top:8px;gap:8px;${isCustom ? '' : 'display:none'}">
           <label class="f" style="width:90px"><span>Hours</span><input type="number" name="hrs" min="0" max="12" value="${isCustom ? Math.floor(s.duration / 60) : 2}"></label>
@@ -70,7 +71,8 @@ export function logSheet(date, done, existing) {
       e.preventDefault();
       const date = e.target.date.value || D.today();
       const duration = val.duration === 'custom' ? Math.max(5, (+e.target.hrs.value || 0) * 60 + (+e.target.mins.value || 0)) : val.duration;
-      const rec = { id: s.id, date, type: val.type, activity: val.type === 'weekend' ? val.activity : '', duration, areas: [...val.areas] };
+      const km = val.type === 'weekend' && +e.target.km.value > 0 ? +e.target.km.value : null;
+      const rec = { id: s.id, date, type: val.type, activity: val.type === 'weekend' ? val.activity : '', duration, areas: [...val.areas], ...(km ? { km } : {}) };
       if (existing) store.update(wkey(existing.date), l => l.filter(x => x.id !== s.id), []);
       store.update(wkey(date), l => [...l.filter(x => x.id !== s.id), rec].sort((a, b) => a.date.localeCompare(b.date)), []);
       close();
@@ -113,7 +115,7 @@ export default function render(root) {
       </div>
       ${st.list.length ? `<div style="margin-top:10px">${st.list.map(s => `<button class="item" data-act="edit" data-id="${s.id}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left">
         <span class="tick sm on">${icons.check}</span>
-        <div class="grow"><b>${D.DOW_SHORT[D.dow(s.date)]} · ${esc(typeLabel(s))} · ${fmtMins(s.duration || 0)}</b><small>${s.areas.map(esc).join(', ') || 'no areas ticked'}</small></div>
+        <div class="grow"><b>${D.DOW_SHORT[D.dow(s.date)]} · ${esc(typeLabel(s))} · ${fmtMins(s.duration || 0)}${s.km ? ` · ${s.km} km` : ''}</b><small>${s.areas.map(esc).join(', ') || 'no areas ticked'}</small></div>
         ${icons.edit.replace('<svg', '<svg style="width:16px;height:16px;color:var(--ink-faint)"')}</button>`).join('')}</div>`
         : '<p class="small muted" style="margin-top:10px">No sessions yet this week. Any movement counts: a 30-minute home workout is a full win.</p>'}
     </section>

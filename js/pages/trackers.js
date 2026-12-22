@@ -6,6 +6,11 @@ import { esc, tick, sparkle, toast, delegate, head, uid, openSheet } from '../ui
 import { AI_TAGS } from '../defaults.js';
 import { AI_TOOLS, toolOfWeek, toolStatus, markTried, skipTool, addMyTool } from '../ai-tools.js';
 import * as M from '../model.js';
+import * as P from '../private.js';
+import * as DBTX from '../dbt.js';
+import { DBT } from '../dbt.js';
+import { drawStep } from '../exercise.js';
+import { addHard, getHard } from '../hard.js';
 
 const TABS = [
   ['reading', 'Reading', 'book'],
@@ -189,22 +194,112 @@ function creativity(body, h, rerender) {
   body.onchange = e => { if (e.target.hasAttribute('data-goal')) { store.update('settings', s => { s.creativeGoal = +e.target.value || 120; }, {}); rerender(); } };
 }
 
-// ---------- Therapy: sessions + private notes ----------
+// ---------- Therapy: exercises, sessions and private notes (this device only, PIN optional) ----------
+let run = null; // the exercise in progress: { entry, step }
 function therapy(body, h, rerender) {
-  const list = store.get('therapy', []);
+  if (!P.isUnlocked()) {
+    body.innerHTML = `<section class="card wash" style="text-align:center">
+        <h2>Therapy is locked</h2><p class="small muted">Type your PIN to open it.</p>
+        <form id="pin-form" class="row" style="justify-content:center;margin-top:12px;gap:8px"><input type="password" inputmode="numeric" autocomplete="off" id="pin" placeholder="PIN" style="max-width:140px;text-align:center"><button class="btn small">Open</button></form>
+        <p class="note" style="margin-top:10px">Forgot it? Restore a backup made before the PIN was set (Settings → Backup).</p>
+      </section>`;
+    const f = body.querySelector('#pin-form'); body.querySelector('#pin').focus();
+    f.onsubmit = async e => { e.preventDefault(); if (await P.unlock(body.querySelector('#pin').value)) rerender(); else { toast('That PIN didn’t match'); body.querySelector('#pin').select(); } };
+    return;
+  }
+  const save = () => P.updateP('dbt', l => { const i = l.findIndex(x => x.id === run.entry.id); if (i < 0) l.unshift(run.entry); else l[i] = run.entry; }, []);
+  if (run) {
+    run.entry.step = run.step;
+    drawStep(body, DBT, run.entry, {
+      step: run.step, save,
+      go: n => { run.step = n; rerender(); },
+      quit: () => { run = null; rerender(); toast('Saved. Pick it up whenever you’re ready'); },
+      done: () => {
+        const e = run.entry; e.status = 'done'; e.finished = D.today();
+        if (e.next?.trim() && !e.hardId) e.hardId = addHard(e.next.trim(), { from: 'dbt' }).id;
+        save(); run = null; rerender(); toast('Done ✦ that took courage');
+      },
+    });
+    return;
+  }
+  const list = DBTX.entries();
+  const done = list.filter(e => e.status === 'done');
+  const drafts = list.filter(e => e.status !== 'done');
+  const pat = DBTX.patterns(list);
+  const hard = getHard();
+  const steps = done.filter(e => e.hardId).map(e => hard.find(x => x.id === e.hardId)).filter(Boolean);
+  const sessions = P.getP('sessions', []);
+  const ranked = (title, l) => l.length ? `<div style="margin-top:10px"><span class="field-label">${title}</span>${l.slice(0, 4).map(([k, n]) => `<div class="row between small" style="padding:3px 0"><span>${esc(k)}</span><span class="muted">${n}×</span></div>`).join('')}</div>` : '';
   body.innerHTML = `<section class="card wash">
-      <div class="row between"><div><h2>Therapy</h2><div class="small muted">${list.length} session${list.length === 1 ? '' : 's'} logged · private to you</div></div><button class="btn small" data-act="add-ther">${icons.plus} Session</button></div>
+      <div class="row between"><div><h2>Therapy</h2><div class="small muted">On this device only · never synced${P.lockOn() ? ' · locked with your PIN' : ''}</div></div>${P.lockOn() ? `<button class="btn small ghost" data-act="ther-lock">${icons.lock || ''} Lock</button>` : ''}</div>
     </section>
-    <section class="card">${list.map(x => `<details class="entry"><summary style="cursor:pointer;list-style:none"><div class="row between"><b style="font-weight:500">${D.niceDate(x.date)} ${x.date.slice(0, 4)}</b><span class="small faint">open</span></div>${x.takeaway ? `<div class="small muted">✦ ${esc(x.takeaway)}</div>` : ''}</summary>
+    <section class="card">
+      <div class="card-head"><div><div class="tiny faint">exercise</div><h2>${esc(DBT.title)}</h2></div></div>
+      <p class="small">${esc(DBT.intro)}</p>
+      <p class="note" style="margin-top:6px">${esc(DBT.credit)}. This works best alongside a therapist. If it brings up a lot, pause and come back later.</p>
+      ${drafts.map(d => `<div class="item"><div class="grow"><b>Unfinished · ${D.niceDate(d.started)}</b><small>${esc(d.momentText || d.moment.join(', ') || 'just started')} · step ${d.step + 1} of ${DBT.steps.length}</small></div><button class="btn small soft" data-act="dbt-continue" data-id="${d.id}">Continue</button><button class="icon-btn" data-act="dbt-del" data-id="${d.id}" aria-label="Delete">${icons.trash}</button></div>`).join('')}
+      <button class="btn small" data-act="dbt-new" style="margin-top:10px">${icons.plus} Start a new one</button>
+    </section>
+    ${done.length ? `<section class="card stardust">
+      <div class="card-head"><div><div class="tiny faint">your pattern · ${done.length} analys${done.length === 1 ? 'is' : 'es'}</div><h2>What keeps coming back</h2></div></div>
+      ${done.length < 2 ? '<p class="small muted">One more chain analysis and your pattern shows up here.</p>' : `
+        ${pat.chain.some(Boolean) ? `<p style="margin-top:4px">Your most common chain: <b>${pat.chain.map(x => esc(x || '…')).join(' → ')}</b></p>` : ''}
+        ${ranked('What sets it off', pat.prompts)}${ranked('Thoughts', pat.thoughts)}${ranked('Feelings', pat.feelings)}${ranked('In my body', pat.body)}${ranked('Urges', pat.urges)}${ranked('What I did', pat.behaviours)}${ranked('What made me fragile', pat.vuln)}
+        ${ranked('Skills I picked most', pat.skills.map(([k, n]) => [DBTX.skillName(k), n]))}`}
+      ${steps.length ? `<p class="small" style="margin-top:10px">Small steps done: <b>${steps.filter(s => s.done).length} of ${steps.length}</b> · <a href="#/hard">Do Hard Things</a></p>` : ''}
+      <p class="note" style="margin-top:8px">Noticing a pattern isn’t a diagnosis. It’s a map, so you can choose a different turn next time.</p>
+    </section>` : ''}
+    ${done.length ? `<section class="card"><h2 style="font-size:20px">Past chain analyses</h2>
+      ${done.map(e => `<details class="entry"><summary style="cursor:pointer;list-style:none"><div class="row between"><b style="font-weight:500">${D.niceDate(e.finished || e.started)}</b><span class="small faint">open</span></div><div class="small muted">${esc(e.momentText || e.moment.join(', '))}</div></summary>
+        <div class="small" style="margin-top:8px">
+          ${e.promptText ? `<p><b>It started when:</b> ${esc(e.promptText)}</p>` : ''}
+          ${e.chain.length ? `<p style="margin-top:4px"><b>Chain:</b> ${e.chain.map(l => esc(l.text || l.tags.join(', ')) + (l.kind === 'feeling' ? ` (${l.level}/10)` : '')).join(' → ')}</p>` : ''}
+          ${e.did ? `<p style="margin-top:4px"><b>I:</b> ${esc(e.did)}</p>` : ''}
+          ${e.belief ? `<p style="margin-top:4px"><b>Belief:</b> ${esc(e.belief)}</p>` : ''}
+          ${Object.keys(e.skills).length ? `<p style="margin-top:4px"><b>Skills:</b> ${Object.values(e.skills).map(DBTX.skillName).join(', ')}</p>` : ''}
+          ${e.next ? `<p style="margin-top:4px"><b>Next step:</b> ${esc(e.next)}</p>` : ''}
+          <div class="row" style="margin-top:8px"><button class="link-btn" data-act="dbt-edit" data-id="${e.id}">edit</button><button class="link-btn" data-act="dbt-del" data-id="${e.id}" style="color:var(--ink-soft)">delete</button></div>
+        </div></details>`).join('')}</section>` : ''}
+    <section class="card">
+      <div class="row between"><div><h2 style="font-size:20px">Sessions</h2><div class="small muted">${sessions.length} logged</div></div><button class="btn small" data-act="add-ther">${icons.plus} Session</button></div>
+      ${sessions.map(x => `<details class="entry"><summary style="cursor:pointer;list-style:none"><div class="row between"><b style="font-weight:500">${D.niceDate(x.date)} ${x.date.slice(0, 4)}</b><span class="small faint">open</span></div>${x.takeaway ? `<div class="small muted">✦ ${esc(x.takeaway)}</div>` : ''}</summary>
         <div class="form" style="margin-top:10px">
+          <label class="f"><span>Date</span><input type="date" data-ther="${x.id}" data-k="date" value="${x.date}"></label>
           <label class="f"><span>Key takeaway</span><input type="text" data-ther="${x.id}" data-k="takeaway" value="${esc(x.takeaway || '')}"></label>
           <label class="f"><span>Private notes</span><textarea data-ther="${x.id}" data-k="notes" style="min-height:120px">${esc(x.notes || '')}</textarea></label>
           <label class="f"><span>Something to practise before next time</span><input type="text" data-ther="${x.id}" data-k="practice" value="${esc(x.practice || '')}"></label>
           <button class="link-btn" data-act="del-ther" data-id="${x.id}" style="color:var(--ink-soft)">delete this session</button>
-        </div></details>`).join('') || '<p class="small muted">Log each session’s date, then jot what you want to remember. Only you can see this.</p>'}</section>`;
-  h['add-ther'] = () => { store.update('therapy', l => [{ id: uid(), date: D.today(), takeaway: '', notes: '', practice: '' }, ...l], []); rerender(); document.querySelector('details.entry')?.setAttribute('open', ''); };
-  h['del-ther'] = el => { if (!confirm('Delete this session’s notes? This can’t be undone.')) return; store.update('therapy', l => l.filter(x => x.id !== el.dataset.id), []); rerender(); };
-  body.onchange = e => { const id = e.target.dataset.ther; if (id) store.update('therapy', l => l.map(x => (x.id === id ? { ...x, [e.target.dataset.k]: e.target.value } : x)), []); };
+        </div></details>`).join('') || '<p class="small muted" style="margin-top:8px">Log each session’s date, then jot what you want to remember.</p>'}
+    </section>
+    <details class="card"><summary style="cursor:pointer"><b>Privacy & PIN</b></summary>
+      <p class="small" style="margin-top:8px">Everything on this page stays on this device. It isn’t sent to your sync database, and it’s never in the app’s code on GitHub. It is included in Settings → Download backup, so you don’t lose it if you change phones.</p>
+      ${P.lockOn() ? `<div class="row wrap" style="margin-top:10px"><button class="btn small ghost" data-act="pin-change">Change PIN</button><button class="btn small ghost" data-act="pin-off">Remove PIN</button></div>`
+        : `<form id="pin-set" class="row wrap" style="margin-top:10px;gap:8px"><input type="password" inputmode="numeric" autocomplete="new-password" id="pin1" placeholder="New PIN (4+ digits)" style="max-width:170px"><input type="password" inputmode="numeric" autocomplete="new-password" id="pin2" placeholder="Again" style="max-width:120px"><button class="btn small">Set PIN</button></form>
+          <p class="note" style="margin-top:6px">With a PIN, your therapy notes are encrypted on this device. If you forget the PIN, they can’t be opened, so download a backup first.</p>`}
+    </details>`;
+  const start = entry => { run = { entry, step: entry.step || 0 }; rerender(); };
+  h['dbt-new'] = () => start(DBTX.newEntry());
+  h['dbt-continue'] = el => start(JSON.parse(JSON.stringify(list.find(x => x.id === el.dataset.id))));
+  h['dbt-edit'] = el => { const e = JSON.parse(JSON.stringify(list.find(x => x.id === el.dataset.id))); e.step = 0; start(e); };
+  h['dbt-del'] = el => { if (!confirm('Delete this chain analysis? This can’t be undone.')) return; P.updateP('dbt', l => l.filter(x => x.id !== el.dataset.id), []); rerender(); };
+  h['ther-lock'] = () => { P.lock(); rerender(); };
+  h['add-ther'] = () => { P.updateP('sessions', l => [{ id: uid(), date: D.today(), takeaway: '', notes: '', practice: '' }, ...l], []); rerender(); body.querySelectorAll('details.entry')[done.length]?.setAttribute('open', ''); };
+  h['del-ther'] = el => { if (!confirm('Delete this session’s notes? This can’t be undone.')) return; P.updateP('sessions', l => l.filter(x => x.id !== el.dataset.id), []); rerender(); };
+  h['pin-off'] = async () => { if (!confirm('Remove the PIN? Your notes stay on this device, but unencrypted.')) return; await P.removePin(); rerender(); toast('PIN removed'); };
+  h['pin-change'] = async () => {
+    const a = prompt('New PIN (4 or more digits)'); if (!a) return;
+    if (!/^\d{4,}$/.test(a)) { toast('Use 4 or more digits'); return; }
+    if (prompt('Type it again') !== a) { toast('The PINs didn’t match'); return; }
+    await P.setPin(a); rerender(); toast('PIN changed ✦');
+  };
+  const setForm = body.querySelector('#pin-set');
+  if (setForm) setForm.onsubmit = async e => {
+    e.preventDefault(); const a = body.querySelector('#pin1').value, b = body.querySelector('#pin2').value;
+    if (!/^\d{4,}$/.test(a)) { toast('Use 4 or more digits'); return; }
+    if (a !== b) { toast('The PINs didn’t match'); return; }
+    await P.setPin(a); rerender(); toast('PIN set ✦ Therapy is now encrypted on this device');
+  };
+  body.onchange = e => { const id = e.target.dataset.ther; if (id) P.updateP('sessions', l => l.map(x => (x.id === id ? { ...x, [e.target.dataset.k]: e.target.value } : x)), []); };
 }
 
 // ---------- Second income ----------

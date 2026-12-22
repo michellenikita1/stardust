@@ -19,12 +19,13 @@ import planner from './pages/planner.js';
 import budget from './pages/budget.js';
 import manifest from './pages/manifest.js';
 import heart from './pages/heart.js';
+import hard from './pages/hard.js';
 
 // Every page. Which tab or sidebar group it sits under comes from js/sections.js.
 const routes = {
   today: { page: today }, habits: { page: habits }, home: { page: cleaning }, tarot: { page: tarot }, settings: { page: settings },
   goals: { page: goals }, challenge: { page: challenge }, badhabits: { page: badhabits }, fitness: { page: fitness }, trackers: { page: trackers },
-  food: { page: food }, planner: { page: planner }, budget: { page: budget }, manifest: { page: manifest }, heart: { page: heart },
+  food: { page: food }, planner: { page: planner }, budget: { page: budget }, manifest: { page: manifest }, heart: { page: heart }, hard: { page: hard },
   hub: { page: hub }, more: { page: more },
 };
 

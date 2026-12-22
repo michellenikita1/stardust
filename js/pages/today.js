@@ -12,6 +12,7 @@ import { MEALS } from '../food-data.js';
 import { getWeek, weekGoal, SLOTS } from './planner.js';
 import { getManifest } from './manifest.js';
 import { resetList, resetDone } from './heart.js';
+import { getHard, addHard, toggleHard, hardDoneOn } from '../hard.js';
 import { toolOfWeek, toolStatus, markTried, skipTool } from '../ai-tools.js';
 
 // Meditation timer lives outside render so it keeps running when the page re-draws
@@ -43,7 +44,7 @@ export default function render(root) {
   </div>`;
 
   delegate(root, { ...handlers(root, d), ...weekendHandlers(root, d), ...boxHandlers(root) });
-  root.onkeydown = e => { if (e.key === 'Enter' && e.target.id === 'wk-new') { e.preventDefault(); root.querySelector('[data-act="wk-add"]').click(); } };
+  root.onkeydown = e => { if (e.key === 'Enter' && e.target.id === 'wk-new') { e.preventDefault(); root.querySelector('[data-act="wk-add"]').click(); } if (e.key === 'Enter' && e.target.id === 'hard-new') { e.preventDefault(); root.querySelector('[data-act="hard-add"]').click(); } };
   root.oninput = e => onInput(e, d);
   root.onchange = e => onChange(e, d, root);
   paintTimer(root);
@@ -52,7 +53,7 @@ export default function render(root) {
 // ---------------- my boxes: which cards show on Today, and in what order ----------------
 // Most important first. Tap a button at the top to show or hide that box; "arrange" changes the order.
 export const BOXES = [
-  ['checkin', 'Check-in'], ['routine', 'Morning routine'], ['habits', 'Habits'], ['planner', 'Planner'],
+  ['checkin', 'Check-in'], ['routine', 'Morning routine'], ['habits', 'Habits'], ['hard', 'Hard thing I did'], ['planner', 'Planner'],
   ['weekend', 'Weekend to-do'], ['reset', 'Sunday reset'], ['evening', 'Evening'],
   ['food', 'Food'], ['fitness', 'Fitness'], ['tarot', 'Tarot'], ['cleaning', 'Cleaning'], ['ai', 'AI tool of the week'],
 ];
@@ -61,7 +62,9 @@ let arranging = false;
 export function boxLayout() {
   const saved = store.get('today:layout', null) || {};
   const ids = BOXES.map(b => b[0]);
-  const order = [...(saved.order || []).filter(id => ids.includes(id)), ...ids.filter(id => !(saved.order || []).includes(id))];
+  const order = (saved.order || []).filter(id => ids.includes(id));
+  // a box added in an update goes in its usual place, not at the bottom
+  ids.forEach((id, i) => { if (!order.includes(id)) { const prev = ids.slice(0, i).reverse().find(p => order.includes(p)); order.splice(prev ? order.indexOf(prev) + 1 : 0, 0, id); } });
   return { order, hidden: saved.hidden || DEFAULT_HIDDEN };
 }
 const saveLayout = L => store.set('today:layout', { order: L.order, hidden: L.hidden });
@@ -70,7 +73,7 @@ const boxName = id => BOXES.find(b => b[0] === id)[1];
 function boxesHtml(d, day, mode) {
   const html = {
     checkin: () => checkin(d, day), routine: () => routine(d, day, mode), habits: () => habits(d, mode),
-    planner: () => plannedToday(d), weekend: () => weekendCard(d), reset: () => sundayReset(d), evening: () => evening(day, mode),
+    hard: () => hardCard(d), planner: () => plannedToday(d), weekend: () => weekendCard(d), reset: () => sundayReset(d), evening: () => evening(day, mode),
     food: () => foodCard(d), fitness: () => fitness(d), tarot: () => tarot(day), cleaning: () => cleaningToday(d, mode), ai: () => aiNudge(d),
   };
   const L = boxLayout();
@@ -124,6 +127,16 @@ function boxHandlers(root) {
 // One list per week: jot things down Monday to Friday, tick them off on the weekend. A new list starts each Monday.
 export const weekendKey = d => `weekend:${D.weekStart(d)}`;
 export const weekendList = d => store.get(weekendKey(d), []);
+function hardCard(d) {
+  const today = hardDoneOn(d);
+  const next = getHard().filter(x => !x.done).slice(0, 3);
+  return `<section class="card">
+    <div class="card-head"><div class="card-title"><span class="ico">${icons.mountains}</span><div><h2>A hard thing I did</h2><div class="small muted">Brave counts, even small. Each one is a win.</div></div></div><a href="#/hard" class="link-btn">all</a></div>
+    ${today.map(x => `<div class="item done">${tick(true, `data-act="hard-tog" data-id="${x.id}" aria-label="Undo: ${esc(x.text)}"`, 'sm')}<div class="grow"><b>${esc(x.text)}</b><small>today ✦</small></div></div>`).join('')}
+    <div class="editor-row"><input type="text" id="hard-new" placeholder="e.g. Said no to something I didn’t want to do"><button class="btn small" data-act="hard-add">I did it</button></div>
+    ${next.length ? `<span class="field-label" style="margin-top:10px">Planned</span>${next.map(x => `<div class="item">${tick(false, `data-act="hard-tog" data-id="${x.id}" aria-label="Done: ${esc(x.text)}"`, 'sm')}<div class="grow"><b>${esc(x.text)}</b></div></div>`).join('')}` : ''}
+  </section>`;
+}
 function weekendCard(d) {
   const list = weekendList(d);
   const sat = D.addDays(D.weekStart(d), 5), sun = D.addDays(D.weekStart(d), 6);
@@ -142,6 +155,11 @@ function weekendCard(d) {
 function weekendHandlers(root, d) {
   const S = fn => store.update(weekendKey(d), fn, []);
   return {
+    'hard-add'() {
+      const inp = root.querySelector('#hard-new'); const v = inp.value.trim(); if (!v) { inp.focus(); return; }
+      addHard(v, { done: true }); render(root); sparkle(root.querySelector('.wins .count'), 12); toast('That was brave ✦ +1 win');
+    },
+    'hard-tog'(el) { const on = toggleHard(el.dataset.id); render(root); if (on) toast('Done ✦ +1 win'); },
     'wk-add'() {
       const inp = root.querySelector('#wk-new'); const v = inp.value.trim(); if (!v) { inp.focus(); return; }
       S(l => [...l, { id: uid(), text: v, done: false, added: d }]);
@@ -363,14 +381,14 @@ function fitness(d) {
 
 function foodCard(d) {
   const ws = D.weekStart(d);
-  const n = F.weekItems(ws).size;
+  const n = F.plantScore(ws);
   const day = F.dayCode(d);
   const rw = F.rotationWeek(d);
   const eaten = F.mealsEaten(ws);
   const meals = day ? MEALS.map(([slot, label]) => ({ slot, label, name: F.slotLabel(rw, day, slot) })).filter(m => m.name) : [];
   return `<section class="card sage">
     <div class="card-head"><div class="card-title"><span class="ico">${icons.egg}</span><h2>Food today</h2></div><a class="link-btn" href="#/food/plan">meal plan</a></div>
-    <a href="#/food/30" class="row" style="text-decoration:none;color:inherit;margin-bottom:6px">${ring(n / 30, `${n}`)}<div class="grow small"><b>${n} of 30 this week</b><div class="muted">${n >= 30 ? 'Thirty reached ✦' : 'different plants and foods, resets Monday'}</div></div></a>
+    <a href="#/food/30" class="row" style="text-decoration:none;color:inherit;margin-bottom:6px">${ring(Math.min(1, n / 30), F.fmtScore(n))}<div class="grow small"><b>${F.fmtScore(n)} of 30 this week</b><div class="muted">${n >= 30 ? 'Thirty reached ✦' : 'different whole and fermented foods, resets Monday'}</div></div></a>
     ${meals.map(m => { const on = !!eaten[`${day}-${m.slot}`]; return `<div class="item ${on ? 'done' : ''}">${tick(on, `data-act="eat" data-slot="${m.slot}" aria-label="Ate ${m.label}"`, 'sm')}<div class="grow"><small class="tiny faint">${m.label}</small><b>${esc(m.name)}</b></div></div>`; }).join('')}
     ${!day ? '<p class="small muted">Weekend: no plan, just enjoy. Tick new foods on the 30 a week tab.</p>' : !meals.length ? '<p class="small muted">Nothing planned for today. <a href="#/food/plan">Plan it</a></p>' : ''}
   </section>`;
@@ -534,7 +552,7 @@ function handlers(root, d) {
     ask() { T.askSheet(() => render(root)); },
     eat(el) {
       const on = F.toggleEaten(D.weekStart(d), F.dayCode(d), el.dataset.slot);
-      if (on) { rerenderSpark(root, `[data-act="eat"][data-slot="${el.dataset.slot}"]`); toast(`Now ${F.weekItems(D.weekStart(d)).size} of your 30 ✦`); } else render(root);
+      if (on) { rerenderSpark(root, `[data-act="eat"][data-slot="${el.dataset.slot}"]`); toast(`Now ${F.plantScore(D.weekStart(d))} of your 30 ✦`); } else render(root);
     },
     'log-fit'() { logSheet(d, () => { render(root); sparkle(root.querySelector('[data-act="log-fit"]'), 12); }); },
     'timer-start'(el) {

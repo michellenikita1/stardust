@@ -137,6 +137,7 @@ export function winsToday(d = D.today()) {
   const day = getDay(d);
   const n = o => Object.values(o || {}).filter(Boolean).length;
   const cleaning = getCleaningAll().filter(([f, t]) => store.get('cleaning:done', {})[t.id] === d).length;
-  return n(day.habits) + n(day.routine) + (day.evening ? 1 : 0) + (day.checkin && Object.keys(day.checkin).length ? 1 : 0) + cleaning;
+  const hard = store.get('hard', []).filter(x => x.done === d).length;
+  return n(day.habits) + n(day.routine) + (day.evening ? 1 : 0) + (day.checkin && Object.keys(day.checkin).length ? 1 : 0) + cleaning + hard;
 }
 function getCleaningAll() { const l = getCleaning(); return Object.entries(l).flatMap(([f, arr]) => arr.map(t => [f, t])); }

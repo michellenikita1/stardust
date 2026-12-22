@@ -78,7 +78,11 @@ export async function enableOnThisDevice() {
   const j = sub.toJSON();
   const device = /android/i.test(navigator.userAgent) ? 'Android' : /iphone|ipad/i.test(navigator.userAgent) ? 'iPhone' : 'Computer';
   const { error } = await sb.from('push_subs').upsert({ user_id: user.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, device }, { onConflict: 'endpoint' });
-  if (error) throw new Error(/push_subs/.test(error.message) ? 'The reminders table isn’t in Supabase yet. Run supabase/stage5.sql first (guide step 2).' : error.message);
+  if (error) {
+    if (/does not exist|schema cache/i.test(error.message)) throw new Error('The reminders table isn’t in Supabase yet. Run supabase/stage5.sql first (guide step 2).');
+    if (/permission denied/i.test(error.message)) throw new Error('Supabase said “permission denied”. Run supabase/stage5.sql again (it’s safe to repeat), then try again.');
+    throw new Error(error.message);
+  }
   return device;
 }
 export async function disableOnThisDevice() {
@@ -122,7 +126,7 @@ export function writeSnapshot() {
     const snap = {
       ws, at: new Date().toISOString(),
       numbers: n, habits,
-      food: F.weekItems(ws).size,
+      food: F.plantScore(ws),
       wins: getWins().filter(w => w.date >= ws).map(w => w.text).slice(-8),
       budget: { income: s.income, spent: s.spent, planned: s.planned, noSpend: s.noSpend, impulse: s.impulseTotal, split: r.base ? r.parts.map(p => ({ label: p.label, pct: Math.round(p.pct), target: p.target })) : [] },
       money, jar: { goal: jar.goal, saved: jar.deposits.reduce((a, d) => a + d.amount, 0) },

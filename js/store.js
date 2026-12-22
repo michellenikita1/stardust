@@ -21,6 +21,8 @@ let sb = null;
 let user = null;
 let status = { state: 'local', message: 'Saved on this device' };
 let pushTimer = null;
+/** Records that never leave this device (therapy, body details): saved here and in your backup, never sent to Supabase */
+export const isLocal = key => key.startsWith('private:');
 
 // ---------- load from this device ----------
 try { meta = { ...meta, ...JSON.parse(localStorage.getItem(META) || '{}') }; } catch {}
@@ -47,6 +49,7 @@ export function set(key, value) {
   const rec = { value, updated_at: new Date().toISOString() };
   cache.set(key, rec);
   localStorage.setItem(LS + key, JSON.stringify(rec));
+  if (isLocal(key)) return;
   pending.add(key);
   saveMeta();
   schedulePush();
@@ -142,7 +145,7 @@ function schedulePush() {
 
 async function push() {
   if (!pending.size) return;
-  const rows = [...pending].filter(k => cache.has(k)).map(k => ({
+  const rows = [...pending].filter(k => cache.has(k) && !isLocal(k)).map(k => ({
     user_id: user.id, key: k, value: cache.get(k).value, updated_at: cache.get(k).updated_at,
   }));
   for (let i = 0; i < rows.length; i += 200) {
@@ -164,6 +167,7 @@ async function pull() {
     const { data, error } = await q;
     if (error) throw error;
     for (const row of data) {
+      if (isLocal(row.key)) continue;
       const local = cache.get(row.key);
       if (!local || new Date(row.updated_at) > new Date(local.updated_at)) {
         const rec = { value: row.value, updated_at: row.updated_at };

@@ -109,7 +109,7 @@ export function weekNumbers(ws) {
   const fit = weekStats(ws);
   const nospend = D.weekDays(ws).filter(d => (getMonth(d.slice(0, 7)).nospend || {})[d]).length;
   const winsN = getWins().filter(w => w.date >= ws && w.date <= D.addDays(ws, 6)).length;
-  return { ticks, possible, fit: fit.total, food: F.weekItems(ws).size, reading: M.readingMinutes(D.weekDays(ws)), nospend, wins: winsN, reset: Object.values(resetDone(ws)).filter(Boolean).length };
+  return { ticks, possible, fit: fit.total, food: F.plantScore(ws), reading: M.readingMinutes(D.weekDays(ws)), nospend, wins: winsN, reset: Object.values(resetDone(ws)).filter(Boolean).length };
 }
 function review(body, h, rerender) {
   const t = D.today();
